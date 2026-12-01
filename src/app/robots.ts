@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const DOMAIN = "https://swaymedia.ru";
+const DOMAIN = "https://sway-media.ru";
 
 export default function robots(): MetadataRoute.Robots {
     return {

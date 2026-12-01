@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: 'Каталог каналов — Sway',
         description: 'Каталог телеграм, VK и MAX каналов для размещения рекламы.',
-        url: 'https://swaymedia.ru/catalog',
+        url: 'https://sway-media.ru/catalog',
     },
 }
 

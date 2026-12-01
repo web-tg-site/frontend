@@ -19,7 +19,7 @@ export const viewport: Viewport = {
     themeColor: "#1A1A1A",
 };
 
-const DOMAIN = "https://swaymedia.ru"; 
+const DOMAIN = "https://sway-media.ru";
 
 export const metadata: Metadata = {
     metadataBase: new URL(DOMAIN),
