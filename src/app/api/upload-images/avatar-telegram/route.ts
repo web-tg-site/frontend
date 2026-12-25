@@ -2,37 +2,50 @@ import { NextResponse } from "next/server";
 import path from "path";
 import { writeFile, mkdir } from "fs/promises";
 import { randomUUID } from "crypto";
+import { isAdminRequest } from "@/shared/server/require-admin";
+import { detectImageExtension } from "@/shared/server/image-type";
 
 export const runtime = 'nodejs';
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
 export async function POST(req: Request) {
+    if (!(await isAdminRequest())) {
+        return NextResponse.json({ error: "Нет доступа" }, { status: 401 });
+    }
+
     try {
         // 1. Получаем данные формы
         const formData = await req.formData();
-        const file = formData.get("file") as File;
+        const file = formData.get("file");
 
-        if (!file) {
+        if (!(file instanceof File)) {
             return NextResponse.json(
                 { error: "Файл не найден" }, 
                 { status: 400 }
             );
         }
 
-        // 2. Валидация (опционально: проверка типа)
-        if (!file.type.startsWith("image/")) {
+        // 2. Проверяем размер
+        if (file.size > MAX_FILE_SIZE) {
             return NextResponse.json(
-                { error: "Можно загружать только изображения" }, 
+                { error: "Файл больше 10 МБ" }, 
+                { status: 413 }
+            );
+        }
+
+        // 3. Проверяем содержимое: имени файла и типу от клиента не доверяем
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const ext = detectImageExtension(buffer);
+
+        if (!ext) {
+            return NextResponse.json(
+                { error: "Можно загружать только JPG, PNG, WEBP и GIF" }, 
                 { status: 400 }
             );
         }
 
-        // 3. Подготовка буфера для записи
-        const buffer = Buffer.from(await file.arrayBuffer());
-
-        // 4. Генерация уникального имени файла
-        // Получаем расширение (например, .jpg)
-        const ext = path.extname(file.name);
-        // Генерируем имя: "uuid-timestamp.jpg"
+        // 4. Генерируем имя: "uuid-timestamp.jpg"
         const fileName = `${randomUUID()}-${Date.now()}${ext}`;
 
         // 5. Определение путей

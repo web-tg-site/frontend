@@ -85,9 +85,6 @@ export const metadata: Metadata = {
         description: "Сервис по продаже рекламы в Telegram, VK, MAX и создание подборок.",
         images: ["/android-chrome-512x512.png"],
     },
-    alternates: {
-        canonical: DOMAIN,
-    },
     icons: {
         icon: [
             { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },

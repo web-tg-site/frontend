@@ -9,6 +9,7 @@ export const metadata: Metadata = {
         description: 'Каталог телеграм, VK и MAX каналов для размещения рекламы.',
         url: 'https://sway-media.ru/catalog',
     },
+    alternates: { canonical: '/catalog' },
 }
 
 export default function Page() {

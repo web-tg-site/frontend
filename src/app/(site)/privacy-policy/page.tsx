@@ -5,6 +5,7 @@ import { PRIVACY_POLICY_ITEMS } from "./data";
 export const metadata: Metadata = {
     title: "Политика конфиденциальности | Sway",
     description: "Политика в отношении обработки, защиты, безопасности и соблюдения конфиденциальности персональных данных",
+    alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {

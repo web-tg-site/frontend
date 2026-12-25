@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
     title: "Согласие на обработку персональных данных | Sway",
     description: "Согласие Пользователя на обработку персональных данных",
+    alternates: { canonical: "/personal-data-consent" },
 };
 
 export default function PersonalDataConsentPage() {
