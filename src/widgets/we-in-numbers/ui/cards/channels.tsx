@@ -30,17 +30,17 @@ export const Channels = () => {
 
                 <WeCard className={cn(CARD_CLASSES)}>
                     <Numbers className={NUMBER_CLASSES}>
-                        500+
+                        4,5К+
                     </Numbers>
 
                     <Text variant="3" className="text-black/60">
-                        Telegram-каналов в каталоге
+                        Telegram-каналов
                     </Text>
                 </WeCard>
 
                 <WeCard className={cn(CARD_CLASSES, "justify-end")}>
                     <Numbers className={NUMBER_CLASSES}>
-                        50+
+                        180+
                     </Numbers>
 
                     <Text variant="3" className="text-black/60">
@@ -50,7 +50,7 @@ export const Channels = () => {
 
                 <WeCard className={cn(CARD_CLASSES)}>
                     <Numbers className={NUMBER_CLASSES}>
-                        20+
+                        850+
                     </Numbers>
 
                     <Text variant="3" className="text-black/60">

@@ -41,7 +41,7 @@ export const Cities = () => (
 
             {/* НИЖНИЙ БЛОК (Текст) */}
             <div className="pb-7.5 px-8 shrink-0 lg:absolute lg:bottom-0">
-                <Numbers className="text-black min-[1642px]:text-[100px]! min-[1280px]:text-[80px]! min-[1024px]:text-[60px]! text-[70px]!">45+</Numbers>
+                <Numbers className="text-black min-[1642px]:text-[100px]! min-[1280px]:text-[80px]! min-[1024px]:text-[60px]! text-[70px]!">160+</Numbers>
                 <Text variant="3" className="text-black/60">Городов присутствия</Text>
             </div>
         </WeCard>
