@@ -1,1 +1,1 @@
-export const NUMBER_CLASSES = "lg:text-[72px] text-[50px] text-black"
+export const NUMBER_CLASSES = "lg:text-[72px] text-[50px] min-[501px]:max-[700px]:text-[32px] text-black"

@@ -1,1 +1,1 @@
-export const CARD_CLASSES = "flex items-center gap-6 px-2"
+export const CARD_CLASSES = "flex items-center gap-4 px-5 min-[501px]:max-[700px]:gap-3 min-[501px]:max-[700px]:px-4 lg:gap-6 lg:px-8"
