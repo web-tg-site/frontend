@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { CRM_HOST, SITE_URL } from '@/shared/config/hosts'
+import { CRM_HOST, IS_ADMIN_MOVED_TO_CRM, SITE_URL } from '@/shared/config/hosts'
 
 const LOGIN_ROUTE = '/admin/auth'
 
@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
     const isAdminSection = path === '/admin' || path.startsWith('/admin/')
 
     // Основной домен: админка переехала на поддомен
-    if (isAdminSection && `https://${host}` === SITE_URL) {
+    if (IS_ADMIN_MOVED_TO_CRM && isAdminSection && `https://${host}` === SITE_URL) {
         return NextResponse.redirect(new URL(`${pathname}${search}`, `https://${CRM_HOST}`), 307)
     }
 
