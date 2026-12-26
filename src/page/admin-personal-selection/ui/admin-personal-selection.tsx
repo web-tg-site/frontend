@@ -1,20 +1,18 @@
 "use client"
 
+import { AdminPageHeader, AdminInput, AdminSelect, AdminButton, AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react"
-import { Search } from "lucide-react"
+import { Plus, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 // UI Components
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/ui/admin/ui/admin-pagination"
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
 
 // Features
 import { STATUS_OPTIONS } from "../config/status-options"
 import { usePersonalSelectionTable } from "../api/use-personal-selection-table"
+import { SITE_URL } from "@/shared/config/hosts"
+import { useSelectionViews } from "../api/use-selection-views"
 import { AdminSelectionTable } from "./admin-selection-table" // 👈 Импорт таблицы
 
 export const AdminPersonalSelection = () => {
@@ -27,6 +25,8 @@ export const AdminPersonalSelection = () => {
 
     // Загрузка данных
     const { data: personalSelect, isLoading: personalSelectLoading } = usePersonalSelectionTable();
+
+    const { data: views } = useSelectionViews();
 
     // Логика фильтрации
     const filteredItems = personalSelect?.filter((item) => {
@@ -63,25 +63,30 @@ export const AdminPersonalSelection = () => {
     };
 
     const handleCopyLink = (slug: string) => {
-        const link = `${window.location.origin}/personal-selection/${slug}`;
+        const link = `${SITE_URL}/personal-selection/${slug}`;
         navigator.clipboard.writeText(link);
     };
 
     return (
         <div>
-            <AdminPageTitle title="Персональная подборка" />
+            <AdminPageHeader
+                title="Подборки"
+                description="Персональные подборки каналов для клиентов"
+                actions={
+                    <AdminButton onClick={handleCreate}>
+                        <Plus size={16} /> Создать подборку
+                    </AdminButton>
+                }
+            />
 
-            {/* Фильтры и действия */}
-            <div className="grid grid-cols-4 gap-2.5 mb-7.5">
-                <div className="col-span-2">
-                    <AdminInput 
-                        variant="alternative"
-                        placeholder="Поиск по названию"
-                        icon={<Search size={16} className="text-white" />}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
+            <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <AdminInput 
+                    variant="alternative"
+                    placeholder="Поиск по названию"
+                    icon={<Search size={16} />}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
 
                 <AdminSelect 
                     variant="alternative"
@@ -91,10 +96,6 @@ export const AdminPersonalSelection = () => {
                     onChange={setStatus}
                     isSearchable={false} 
                 />
-
-                <AdminButton onClick={handleCreate}>
-                    Создать подборку
-                </AdminButton>
             </div>
 
             {/* Таблица */}
@@ -104,6 +105,8 @@ export const AdminPersonalSelection = () => {
                 searchTerm={searchTerm}
                 onEdit={handleEdit}
                 onCopyLink={handleCopyLink}
+                views={views}
+                onCreateDeal={(id) => router.push(`/admin/deals/create?selection=${id}`)}
             />
             <AdminPagination
                 currentPage={currentPage}

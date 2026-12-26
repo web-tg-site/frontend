@@ -1,23 +1,23 @@
 "use client"
 
+import { AdminPageHeader, AdminButton, AdminInput, AdminSelect, AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title";
 import { AdminChannelsProps } from "../types/admin-channels.props";
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input";
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select";
-import { AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/ui/admin/ui/admin-pagination";
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination";
 import { SUBSCRIBERS } from "../config/subscribers";
 import { useAdminCategories } from "../api/use-admin-category";
 import { useAdminChannels } from "../api/use-admin-channels";
 import { useConfirm } from "@/shared/lib/confirm-dialog";
+import { CatalogTabs } from "@/widgets/catalog-tabs";
 import { AdminChannelsTable } from "./admin-channels-table";
 import { deleteChannel } from "../api/delete-channel";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { useToast } from "@/shared/lib/toast";
+import { getErrorMessage } from "@/shared/utils";
 import { SOCIALS_OPTIONS } from "@/shared/config/social-options";
 
 export const AdminChannels = ({
@@ -32,6 +32,7 @@ export const AdminChannels = ({
 
     // Хук для вызова модалки
     const { confirm } = useConfirm();
+    const toast = useToast();
 
     // Стейты фильтров и поиска
     const [searchTerm, setSearchTerm] = useState("");
@@ -113,7 +114,7 @@ export const AdminChannels = ({
         const imageUrl = channel?.image || null;
 
         confirm({
-            title: "Вы действительно хотите удалить канал ?",
+            title: "Удалить канал?",
             description: `“${channelName}”`,
             confirmText: "Удалить",
             cancelText: "Отменить",
@@ -127,7 +128,7 @@ export const AdminChannels = ({
 
                     queryClient.invalidateQueries({ queryKey: ['Admin Channel'] })
                 } catch(e: unknown) {
-                    console.error(e);
+                    toast.error(getErrorMessage(e));
                 }
             }
         });
@@ -135,14 +136,23 @@ export const AdminChannels = ({
 
     return (
         <div>
-            <AdminPageTitle title={isEditable ? 'Редактировать каталог' : 'Каталог товаров'} />
+            <AdminPageHeader
+                title="Каталог"
+                description={isEditable ? "Каналы, которые видят клиенты на сайте" : "Каналы на сайте. Изменять их может администратор"}
+                actions={isEditable && (
+                    <AdminButton onClick={() => router.push('/admin/channels/create')}>
+                        <Plus size={16} /> Добавить канал
+                    </AdminButton>
+                )}
+            />
+            <CatalogTabs readOnly={!isEditable} />
 
-            <div className="grid grid-cols-4 gap-1.5 mb-7.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 mb-4 gap-2">
                 {/* Поиск */}
                 <div className="col-span-1">
                     <AdminInput 
                         placeholder="Поиск" 
-                        icon={<Search size={16} className="text-white"/>}
+                        icon={<Search size={16}/>}
                         variant="alternative"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}

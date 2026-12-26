@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminPageTitle, AdminButton, AdminFormCard, AdminInput, AdminCheckbox, AdminSelect } from "@/shared/admin"
 import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
@@ -7,12 +8,6 @@ import { useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 
 // UI
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminFormCard } from "@/shared/ui/admin/ui/form/admin-form-card"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminCheckbox } from "@/shared/ui/admin/ui/form/admin-checkbox"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
 
 // API
 import { createHero } from "../api/create-hero"
@@ -138,20 +133,20 @@ export const HeroForm = ({
     };
 
     if (isFetching) {
-        return <div className="text-white text-center py-10">Загрузка данных...</div>;
+        return <div className="text-ink text-center py-10">Загрузка данных...</div>;
     }
 
     return (
         <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="flex items-center justify-between mb-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <AdminPageTitle 
-                    title={type === 'create' ? "Добавить Hero запись" : "Редактировать Hero"} 
-                    className="mb-0!" 
+                    title={type === 'create' ? "Добавить на первый экран" : "Изменить запись первого экрана"} 
+                    className="mb-0" 
                 />
 
                 <div className="flex items-center gap-4">
                     {errors.root && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium">
+                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium">
                             {errors.root.message}
                         </div>
                     )}
@@ -159,7 +154,7 @@ export const HeroForm = ({
                     <div className="flex items-center gap-2">
                         <AdminButton 
                             variant="secondary" 
-                            className="min-w-[150px] rounded-full" 
+                            className="min-w-[150px] " 
                             type="button"
                             onClick={() => router.back()}
                             disabled={isLoading}
@@ -167,7 +162,7 @@ export const HeroForm = ({
                             Отмена
                         </AdminButton>
                         <AdminButton 
-                            className="min-w-[150px] rounded-full" 
+                            className="min-w-[150px] " 
                             type="submit"
                             loading={isLoading}
                             disabled={isLoading}
@@ -179,7 +174,7 @@ export const HeroForm = ({
             </div>
 
             <AdminFormCard>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     
                     {/* ВЫБОР КАНАЛА */}
                     <Controller
@@ -214,7 +209,7 @@ export const HeroForm = ({
                     />
 
                     {/* СООБЩЕНИЕ (на всю ширину) */}
-                    <div className="col-span-2">
+                    <div className="md:col-span-2">
                         <Controller
                             control={control}
                             name="message"
@@ -230,7 +225,7 @@ export const HeroForm = ({
                     </div>
 
                     {/* ЧЕКБОКСЫ */}
-                    <div className="col-span-2 flex items-center gap-6 mt-2">
+                    <div className="md:col-span-2 flex items-center gap-6 mt-2">
                         <Controller
                             control={control}
                             name="isPinned"

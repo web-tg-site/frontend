@@ -1,16 +1,17 @@
 'use client'
 
+import { AdminPageHeader, AdminButton, AdminInput, AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react"
-import { Search } from "lucide-react"
+import { Plus, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query" // 👈 Для обновления данных
 
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/ui/admin/ui/admin-pagination"
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
 
 import { useAdminCategoriesTable } from "../api/use-admin-categories-table"
+import { CatalogTabs } from "@/widgets/catalog-tabs"
+import { useToast } from "@/shared/lib/toast"
+import { getErrorMessage } from "@/shared/utils"
 import { AdminCategoriesTable } from "./admin-categories-table"
 import { deleteCategory } from "../api/delete-category"
 import { useConfirm } from "@/shared/lib/confirm-dialog"
@@ -22,7 +23,8 @@ export const AdminCategory = ({
 }) => {
     const router = useRouter();
     const queryClient = useQueryClient();
-    const { confirm } = useConfirm(); // 👈 Достаем функцию подтверждения
+    const { confirm } = useConfirm();
+    const toast = useToast();
 
     // 1. Получаем данные
     const { data: categoryData, isLoading: categoryLoading } = useAdminCategoriesTable()
@@ -62,21 +64,33 @@ export const AdminCategory = ({
             confirmText: "Удалить",
             cancelText: "Отмена",
             onConfirm: async () => {
-                await deleteCategory(Number(id));
-                
-                queryClient.invalidateQueries({ queryKey: ["Admin Categories Table"] });
+                try {
+                    await deleteCategory(Number(id));
+                    queryClient.invalidateQueries({ queryKey: ["Admin Categories Table"] });
+                } catch (error) {
+                    toast.error(getErrorMessage(error));
+                }
             }
         });
     }
 
     return (
         <div>
-            <AdminPageTitle title="Редактирование категорий" />
+            <AdminPageHeader
+                title="Каталог"
+                description="Категории каналов: название, иконка и цвет"
+                actions={type === 'admin' && (
+                    <AdminButton onClick={() => router.push('/admin/category/create')}>
+                        <Plus size={16} /> Добавить категорию
+                    </AdminButton>
+                )}
+            />
+            <CatalogTabs readOnly={type !== 'admin'} />
 
-            <div className="mb-7.5">
+            <div className="mb-4">
                 <AdminInput 
                     variant="alternative"
-                    icon={<Search size={16} className="text-white"/>}
+                    icon={<Search size={16}/>}
                     placeholder="Поиск по названию..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}

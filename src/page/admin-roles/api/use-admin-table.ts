@@ -13,6 +13,7 @@ export const useAdminTable = () => {
                 return {
                     id: a.id,
                     name: a.name,
+                    email: a.email,
                     role: a.type
                 }
             })

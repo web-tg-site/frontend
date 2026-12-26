@@ -13,10 +13,3 @@ export interface AdminCategoriesTableProps {
     onEdit?: (id: number | string) => void;
     onDelete?: (id: number | string) => void;
 }
-
-export interface AdminCategoriesRowProps extends ICategory {
-    searchTerm?: string;
-    withActions?: boolean;
-    onEdit?: (id: number | string) => void;
-    onDelete?: (id: number | string) => void;
-}

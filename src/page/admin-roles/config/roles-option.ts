@@ -1,4 +1,4 @@
-import { AdminSelectOption } from "@/shared/ui/admin/types/admin-select.props";
+import { AdminSelectOption } from "@/shared/admin"
 
 export const ROLES_OPTION: AdminSelectOption[] = [
     {
@@ -8,5 +8,9 @@ export const ROLES_OPTION: AdminSelectOption[] = [
     {
         value: 'admin',
         label: 'Суперадмин'
+    },
+    {
+        value: 'founder',
+        label: 'Основатель'
     }
 ]

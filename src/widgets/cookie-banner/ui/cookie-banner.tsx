@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Text } from "@/shared/ui/text";
+import { saveCookieConsent, useCookieConsent } from "@/shared/lib/cookie-consent";
 import { cn } from "@/shared/utils";
-
-const CONSENT_KEY = "sway_cookie_consent";
 
 async function sendConsentStat(accepted: boolean) {
     try {
@@ -21,29 +20,18 @@ async function sendConsentStat(accepted: boolean) {
 }
 
 export const CookieBanner = () => {
-    const [isVisible, setIsVisible] = useState(true);
-    const [isMounted, setIsMounted] = useState(false);
+    const consent = useCookieConsent();
+    const [isClosed, setIsClosed] = useState(false);
 
-    useEffect(() => {
-        const consent = localStorage.getItem(CONSENT_KEY);
-        if (consent === "true") {
-            setIsVisible(false);
-        }
-        setIsMounted(true);
-    }, []);
-
-    const handleAccept = () => {
-        localStorage.setItem(CONSENT_KEY, "true");
-        sendConsentStat(true);
-        setIsVisible(false);
+    const choose = (accepted: boolean) => {
+        saveCookieConsent(accepted);
+        sendConsentStat(accepted);
+        setIsClosed(true);
     };
 
-    const handleDecline = () => {
-        sendConsentStat(false);
-        setIsVisible(false);
-    };
+    if (consent === "loading") return null;
 
-    if (!isMounted) return null;
+    const isVisible = consent === "none" && !isClosed;
 
     return (
         <AnimatePresence>
@@ -80,7 +68,7 @@ export const CookieBanner = () => {
                     <div className="grid min-[400px]:grid-cols-2 gap-3">
                         <button
                             type="button"
-                            onClick={handleDecline}
+                            onClick={() => choose(false)}
                             className={cn(
                                 "min-h-[44px] rounded-full px-5 font-medium text-[16px]",
                                 "border border-white/30 text-white",
@@ -91,7 +79,7 @@ export const CookieBanner = () => {
                         </button>
                         <button
                             type="button"
-                            onClick={handleAccept}
+                            onClick={() => choose(true)}
                             className={cn(
                                 "min-h-[44px] rounded-full px-5 font-medium text-[16px]",
                                 "bg-primary text-white",

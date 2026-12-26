@@ -1,20 +1,23 @@
 'use client'
 
+import { AdminPageHeader, AdminButton } from "@/shared/admin"
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Plus, Save, Loader2, X } from "lucide-react"; 
+import { Plus, Save, X } from "lucide-react"; 
 
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title";
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button";
 import { MapResponse } from "@/shared/types"; 
 import { useConfirm } from "@/shared/lib/confirm-dialog";
 
+import { CatalogTabs } from "@/widgets/catalog-tabs";
+import { useToast } from "@/shared/lib/toast";
+import { getErrorMessage } from "@/shared/utils";
 import { useAdminMapMutations, useGetAdminMap } from "../api/use-get-admin-map";
 import { SelectChannelModal } from "./select-channel-modal";
 import { UpdateMapPinPayload } from "../types";
 
 export const AdminMap = () => {
     const { confirm } = useConfirm();
+    const toast = useToast();
     const { data: serverMap, isLoading: mapLoading } = useGetAdminMap();
     const { updatePositions, deletePin, addPin } = useAdminMapMutations();
 
@@ -86,7 +89,10 @@ export const AdminMap = () => {
             left: Number(p.left.toFixed(4)),
             top: Number(p.top.toFixed(4))
         }));
-        updatePositions.mutate(updates);
+        updatePositions.mutate(updates, {
+            onSuccess: () => toast.success("Карта сохранена"),
+            onError: (error) => toast.error(getErrorMessage(error)),
+        });
     };
 
      const handleDelete = (id: number) => {
@@ -122,53 +128,32 @@ export const AdminMap = () => {
 
             setPins(prev => [...prev, newPinLocal]);
         } catch (error) {
-            console.error("Ошибка при добавлении", error);
+            toast.error(getErrorMessage(error));
         }
     };
 
-    if (mapLoading && pins.length === 0) return <div className="p-10 text-white">Загрузка карты...</div>;
+    if (mapLoading && pins.length === 0) return <div className="p-10 text-muted">Загрузка карты...</div>;
 
     return (
-        <div className="space-y-6 w-full">
-            <div className="flex items-center justify-between">
-                <AdminPageTitle title="Редактирование карты" className="mb-0!" />
-                
-                <div className="flex gap-3">
-                    <AdminButton 
-                        onClick={() => setIsAddModalOpen(true)} 
-                        className="bg-white text-black hover:bg-gray-200"
-                    >
-                        <Plus size={18} className="mr-2" />
-                        Добавить канал
-                    </AdminButton>
-                    
-                    <AdminButton 
-                        onClick={handleSave} 
-                        disabled={updatePositions.isPending}
-                        className={`
-                            text-white min-w-[150px] transition-all duration-300 border-none
-                            ${updatePositions.isPending 
-                                ? "bg-blue-500/70 cursor-wait shadow-inner" 
-                                : "bg-blue-600 hover:bg-blue-700 shadow-md"
-                            }
-                        `}
-                    >
-                        {updatePositions.isPending ? (
-                            <>
-                                <Loader2 size={18} className="animate-spin mr-2" />
-                                <span className="animate-pulse">Сохраняем...</span>
-                            </>
-                        ) : (
-                            <>
-                                <Save size={18} className="mr-2" />
-                                <span>Сохранить</span>
-                            </>
-                        )}
-                    </AdminButton>
-                </div>
-            </div>
+        <div className="w-full">
+            <AdminPageHeader
+                title="Каталог"
+                description="Карта на сайте: перетащите метки и нажмите «Сохранить»"
+                className="mb-6"
+                actions={
+                    <>
+                        <AdminButton variant="secondary" onClick={() => setIsAddModalOpen(true)}>
+                            <Plus size={16} /> Добавить канал
+                        </AdminButton>
+                        <AdminButton onClick={handleSave} loading={updatePositions.isPending}>
+                            <Save size={16} /> Сохранить
+                        </AdminButton>
+                    </>
+                }
+            />
+            <CatalogTabs />
 
-            <div className="relative w-full bg-[#1A1A1A] rounded-2xl border border-white/5 overflow-hidden shadow-2xl">
+            <div className="relative w-full overflow-hidden rounded-card bg-[#1A1A1A] shadow-card">
                 <div 
                     ref={containerRef}
                     className="relative w-full select-none"
@@ -214,7 +199,7 @@ export const AdminMap = () => {
                                 rotate-45 rounded-full rounded-br-none 
                                 border-[3px] shadow-xl overflow-hidden
                                 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
-                                bg-[#3B82F6]
+                                bg-[#0088FF]
                                 ${draggingId === pin.id 
                                     ? 'scale-110 border-white z-40 shadow-2xl' 
                                     : 'scale-75 hover:scale-100 border-white/20 hover:border-white z-20'}

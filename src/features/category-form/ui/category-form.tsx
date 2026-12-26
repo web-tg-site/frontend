@@ -1,18 +1,12 @@
 'use client'
 
+import { AdminButton, AdminPageTitle, AdminFormCard, AdminFormGroup, AdminInput, AdminSelect, AdminColorPicker } from "@/shared/admin"
 import { useEffect, useState } from "react" // ✅ Добавили useState
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
 import { useRouter } from "next/navigation"
 import { isAxiosError } from "axios"
 
 // UI Components
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminFormCard } from "@/shared/ui/admin/ui/form/admin-form-card"
-import { AdminFormGroup } from "@/shared/ui/admin/ui/form/admin-form-group"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
-import { AdminColorPicker } from "@/shared/ui/admin/ui/form/admin-color-picker"
 
 // Utils
 import { getBigIconList } from "../config/icon-list"
@@ -125,7 +119,7 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
     // ✅ Показываем лоадер, пока данные не подгрузились
     if (isFetching) {
         return (
-            <div className="w-full h-[300px] flex items-center justify-center text-white/50 animate-pulse">
+            <div className="w-full h-[300px] flex items-center justify-center text-muted animate-pulse">
                 Загрузка данных категории...
             </div>
         );
@@ -133,15 +127,15 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
 
     return (
         <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="flex items-center justify-between mb-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <AdminPageTitle 
                     title={type === 'create' ? "Добавить категорию" : "Редактировать категорию"} 
-                    className="mb-0!" 
+                    className="mb-0" 
                 />
 
                 <div className="flex items-center gap-4">
                     {errors.root && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in slide-in-from-right-5">
+                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium animate-in fade-in slide-in-from-right-5">
                             {errors.root.message}
                         </div>
                     )}
@@ -149,7 +143,7 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
                     <div className="flex items-center gap-2">
                         <AdminButton 
                             variant="secondary" 
-                            className="min-w-[150px] rounded-full" 
+                            className="min-w-[150px] " 
                             type="button"
                             onClick={() => router.back()}
                             disabled={isSubmitting}
@@ -157,7 +151,7 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
                             Отмена
                         </AdminButton>
                         <AdminButton 
-                            className="min-w-[150px] rounded-full" 
+                            className="min-w-[150px] " 
                             type="submit"
                             loading={isSubmitting}
                         >
@@ -168,7 +162,7 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
             </div>
 
             <AdminFormCard title="Данные категории">
-                <div className="grid grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     
                     <AdminFormGroup title="Название">
                         <Controller

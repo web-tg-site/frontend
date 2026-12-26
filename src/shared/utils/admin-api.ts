@@ -1,40 +1,40 @@
 import axios from "axios";
 
+const LOGIN_PATH = "/admin/auth";
+
+/**
+ * На поддомене crm. API ходит через тот же адрес (nginx отдаёт /api бэкенду),
+ * поэтому кука входа живёт только на crm. и не нужна на основном сайте.
+ */
+const getBaseUrl = () =>
+    typeof window !== "undefined" && window.location.hostname.startsWith("crm.")
+        ? "/api/admin"
+        : `${process.env.NEXT_PUBLIC_API_HOST}/admin`;
+
 export const $apiAdmin = axios.create({
-    baseURL: `${process.env.NEXT_PUBLIC_API_HOST}/admin`,
+    baseURL: getBaseUrl(),
     headers: {
         'Content-Type': 'application/json',
     },
-    // ВАЖНО: Это заставляет браузер отправлять httpOnly куки на бэкенд
-    withCredentials: true 
+    // Браузер отправляет httpOnly-куку входа на бэкенд
+    withCredentials: true
 });
 
-// Интерцептор для обработки ошибок
 $apiAdmin.interceptors.response.use(
-    (config) => config,
-    async (error) => {
-        const originalRequest = error.config;
+    (response) => response,
+    (error) => {
+        // Неверный пароль при входе — обычная ошибка формы, не повод уходить со страницы
+        const isLogin = error.config?.url?.includes('/login');
 
-        // ✅ ИСПРАВЛЕНИЕ:
-        // Проверяем, не является ли этот запрос попыткой логина.
-        // Если URL запроса содержит '/login', мы просто возвращаем ошибку,
-        // чтобы React компонент мог вывести сообщение "Неверный пароль".
-        if (error.config.url && error.config.url.includes('/login')) {
-            throw error;
+        if (
+            error.response?.status === 401 &&
+            !isLogin &&
+            typeof window !== 'undefined' &&
+            window.location.pathname !== LOGIN_PATH
+        ) {
+            window.location.href = LOGIN_PATH;
         }
 
-        // Если пришел 401 (Unauthorized) и это НЕ логин
-        if (error.response?.status === 401 && error.config && !error.config._isRetry) {
-            originalRequest._isRetry = true;
-            
-            if (typeof window !== 'undefined') {
-                // Дополнительная защита: не перезагружать, если мы уже на странице авторизации
-                if (window.location.pathname !== '/admin/auth') {
-                    window.location.href = '/admin/auth';
-                }
-            }
-        }
-        
         throw error;
     }
 )

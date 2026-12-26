@@ -3,12 +3,14 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
+import { useCookieConsent } from "@/shared/lib/cookie-consent";
 
 const YM_COUNTER_ID = 106516846;
 
 export const YandexMetrika = () => {
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const consent = useCookieConsent();
 
     useEffect(() => {
         const url = `${pathname}?${searchParams}`;
@@ -18,6 +20,9 @@ export const YandexMetrika = () => {
             window.ym(YM_COUNTER_ID, "hit", url);
         }
     }, [pathname, searchParams]);
+
+    // Посетитель отказался от cookie: Метрику не запускаем
+    if (consent === "loading" || consent === "declined") return null;
 
     return (
         <>

@@ -1,90 +1,99 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { CRM_HOST, SITE_URL } from '@/shared/config/hosts'
 
 const LOGIN_ROUTE = '/admin/auth'
 
-// Пути, закрытые для модераторов
-const RESTRICTED_FOR_MODERATORS = [
+// Разделы, закрытые для менеджеров (роль moderator)
+const CLOSED_FOR_MODERATOR = [
     '/admin/category',
     '/admin/channels',
     '/admin/hero',
-    '/admin/roles'
+    '/admin/map',
+    '/admin/roles',
+    '/admin/analytics'
 ]
 
+// Разделы только для основателей
+const FOUNDER_ONLY = ['/admin/finance']
+
+const isInside = (path: string, sections: string[]) =>
+    sections.some((section) => path === section || path.startsWith(`${section}/`))
+
 export async function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl
+    const host = request.headers.get('host') ?? ''
+    const isCrm = host === CRM_HOST
+    const { pathname, search } = request.nextUrl
+    const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
+    const isAdminSection = path === '/admin' || path.startsWith('/admin/')
+
+    // Основной домен: админка переехала на поддомен
+    if (isAdminSection && `https://${host}` === SITE_URL) {
+        return NextResponse.redirect(new URL(`${pathname}${search}`, `https://${CRM_HOST}`), 307)
+    }
+
+    // Поддомен: корень открывает админку, страницы сайта остаются на основном домене
+    if (isCrm && path === '/') {
+        return NextResponse.redirect(new URL('/admin', `https://${CRM_HOST}`), 307)
+    }
+    if (isCrm && !isAdminSection) {
+        return NextResponse.redirect(new URL(`${pathname}${search}`, SITE_URL), 307)
+    }
+    if (!isAdminSection) {
+        return NextResponse.next()
+    }
+
+    const origin = isCrm ? `https://${CRM_HOST}` : request.url
     const token = request.cookies.get('accessToken')?.value
 
-    const normalizedPath = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
-    
-    const isLoginPage = normalizedPath === LOGIN_ROUTE
-    const isAdminSection = normalizedPath.startsWith('/admin')
-
-    // === СЦЕНАРИЙ 1: Пользователь с токеном на странице входа ===
-    if (isLoginPage && token) {
-        return NextResponse.redirect(new URL('/admin', request.url))
+    if (path === LOGIN_ROUTE) {
+        return token
+            ? NextResponse.redirect(new URL('/admin', origin))
+            : withoutIndexing(NextResponse.next())
     }
 
-    // === СЦЕНАРИЙ 2: Защита админки ===
-    if (isAdminSection && !isLoginPage) {
-        
-        if (!token) {
-            return NextResponse.rewrite(new URL('/404', request.url))
-        }
-
-        try {
-            const apiHost = process.env.NEXT_PUBLIC_API_HOST || 'http://localhost:3000'
-            const cleanHost = apiHost.replace(/\/$/, '') 
-            const url = `${cleanHost}/admin/profile`
-            
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                },
-                cache: 'no-store'
-            })
-
-            if (!response.ok) {
-                throw new Error('Auth failed')
-            }
-
-            const profile = await response.json()
-
-            // 1. Базовая проверка роли
-            if (profile.type !== 'admin' && profile.type !== 'moderator') {
-                return NextResponse.rewrite(new URL('/404', request.url))
-            }
-
-            // 2. ПРОВЕРКА МОДЕРАТОРА НА ЗАПРЕЩЕННЫЕ ПУТИ
-            if (profile.type === 'moderator') {
-                // Проверяем, начинается ли путь с запрещенного
-                // Например, /admin/category/create начнется с /admin/category
-                const isRestricted = RESTRICTED_FOR_MODERATORS.some(path => 
-                    normalizedPath.startsWith(path)
-                )
-
-                if (isRestricted) {
-                    return NextResponse.rewrite(new URL('/404', request.url))
-                }
-            }
-
-            return NextResponse.next()
-
-        } catch (error) {
-            const response = NextResponse.rewrite(new URL('/404', request.url))
-            response.cookies.delete('accessToken')
-            return response
-        }
+    const toLogin = () => {
+        const response = NextResponse.redirect(new URL(LOGIN_ROUTE, origin))
+        response.cookies.delete('accessToken')
+        return response
     }
 
-    return NextResponse.next()
+    if (!token) return toLogin()
+
+    const apiHost = (process.env.NEXT_PUBLIC_API_HOST || 'http://localhost:3000').replace(/\/$/, '')
+    let role: string | undefined
+
+    try {
+        const response = await fetch(`${apiHost}/admin/profile`, {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store'
+        })
+        // Сбой сервера — не повод разлогинивать: страница покажет ошибку сама
+        if (response.status >= 500) return withoutIndexing(NextResponse.next())
+        if (!response.ok) return toLogin()
+        role = (await response.json()).type
+    } catch {
+        return withoutIndexing(NextResponse.next())
+    }
+
+    if (role !== 'admin' && role !== 'moderator' && role !== 'founder') return toLogin()
+
+    if (
+        (role === 'moderator' && isInside(path, CLOSED_FOR_MODERATOR)) ||
+        (role !== 'founder' && isInside(path, FOUNDER_ONLY))
+    ) {
+        return NextResponse.redirect(new URL('/admin', origin))
+    }
+
+    return withoutIndexing(NextResponse.next())
+}
+
+function withoutIndexing(response: NextResponse) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return response
 }
 
 export const config = {
-    matcher: [
-        '/admin',
-        '/admin/:path*'
-    ],
+    // Всё, кроме API, файлов сборки и картинок
+    matcher: ['/((?!api/|_next/|uploads/|.*\\.[a-zA-Z0-9]+$).*)'],
 }

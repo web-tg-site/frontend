@@ -1,35 +1,365 @@
 @import "tailwindcss";
 
-@theme {
-    --color-background: #282828;
-    --color-card: #212121;
-    --shadow-card: 0 4px 8px 0 rgba(0, 0, 0, 0.06), 0 0 4px 0 rgba(0, 0, 0, 0.04);
+/*
+ * RU: Визуальный язык админки по образцу OVEL CRM: бумажный фон, белые
+ * поверхности с мягкими тенями, чёрные кнопки-пилюли, капсульное меню.
+ * Ключевой цвет OVEL (#2E36FF) заменён на фирменный синий SWAY Media.
+ * EN: OVEL CRM visual language with the SWAY Media blue accent.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+    --sway-bg: #ffffff;
+    /* RU: Холст и поверхности — как в OVEL CRM (ovel-refresh.css): чистый нейтральный серый вместо тёплого «бумажного». */
+    --sway-paper: #ececef;
+    --sway-surface: #ffffff;
+    --sway-surface-2: #f5f5f7;
+    --sway-surface-3: #ebebef;
+    --sway-line: #e7e7eb;
+    --sway-line-soft: #efeff2;
+    --sway-line-strong: #d4d4da;
+    --sway-text: #0b0b0c;
+    --sway-text-2: #6c6c74;
+    --sway-text-3: #9a9aa3;
+    --sway-accent: #0074db;
+    --sway-accent-hover: #0088ff;
+    --sway-accent-pressed: #0055b0;
+    --sway-accent-soft: rgb(0 136 255 / 0.12);
+    --sway-on-accent: #ffffff;
+    --sway-positive: #18a058;
+    --sway-positive-soft: #e3f6ec;
+    --sway-danger: #e5484d;
+    --sway-danger-soft: #fde8e8;
+    --sway-warning: #c35f1d;
+    --sway-warning-soft: rgb(232 118 44 / 0.12);
+    --sway-overlay: rgb(11 11 12 / 0.38);
+    --sway-shadow-card:
+        0 1px 2px rgb(16 16 22 / 0.04), 0 10px 30px rgb(16 16 22 / 0.05);
+    --sway-shadow-float:
+        0 1px 2px rgb(16 16 22 / 0.06), 0 16px 40px rgb(16 16 22 / 0.1);
+    --sway-shadow-press: 0 6px 16px rgb(11 11 12 / 0.14);
+    --sway-shadow-accent: 0 14px 34px rgb(0 136 255 / 0.32);
+    --sway-accent-grad: linear-gradient(
+        135deg,
+        #0074db 0%,
+        #0066c4 55%,
+        #0055b0 100%
+    );
+    --sway-ease-press: cubic-bezier(0.7, 0, 0.2, 1);
+    --sway-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: light;
+}
+
+[data-theme="dark"] {
+    --sway-bg: #0b0b0c;
+    --sway-paper: #141415;
+    --sway-surface: #1a1a1b;
+    --sway-surface-2: #232325;
+    --sway-surface-3: #2c2c2e;
+    --sway-line: #2b2b2c;
+    --sway-line-soft: #252527;
+    --sway-line-strong: #3d3d3f;
+    --sway-text: #ffffff;
+    --sway-text-2: #a3a39f;
+    --sway-text-3: #77776f;
+    --sway-accent: #3da5ff;
+    --sway-accent-hover: #6bbaff;
+    --sway-accent-pressed: #0088ff;
+    --sway-accent-soft: rgb(61 165 255 / 0.16);
+    --sway-on-accent: #0b0b0c;
+    --sway-positive: #3ddc84;
+    --sway-positive-soft: rgb(61 220 132 / 0.12);
+    --sway-danger: #ff6b6f;
+    --sway-danger-soft: rgb(255 107 111 / 0.12);
+    --sway-warning: #f0a066;
+    --sway-warning-soft: rgb(240 160 102 / 0.14);
+    --sway-overlay: rgb(0 0 0 / 0.6);
+    --sway-shadow-card:
+        0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 30px rgb(0 0 0 / 0.35);
+    --sway-shadow-float:
+        0 1px 0 rgb(255 255 255 / 0.04) inset, 0 16px 40px rgb(0 0 0 / 0.5);
+    --sway-shadow-press: 0 6px 16px rgb(0 0 0 / 0.4);
+    --sway-shadow-accent: 0 14px 34px rgb(61 165 255 / 0.22);
+    --sway-accent-grad: linear-gradient(
+        135deg,
+        #0074db 0%,
+        #0066c4 55%,
+        #0055b0 100%
+    );
+    color-scheme: dark;
+}
+
+@theme inline {
+    --font-sans: var(--font-onest), "Helvetica Neue", Arial, sans-serif;
+
+    --color-background: var(--sway-paper);
+    --color-paper: var(--sway-paper);
+    --color-card: var(--sway-surface);
+    --color-surface: var(--sway-surface);
+    --color-surface-2: var(--sway-surface-2);
+    --color-surface-3: var(--sway-surface-3);
+    --color-line: var(--sway-line);
+    --color-line-soft: var(--sway-line-soft);
+    --color-line-strong: var(--sway-line-strong);
+    --color-ink: var(--sway-text);
+    --color-on-ink: var(--sway-bg);
+    --color-muted: var(--sway-text-2);
+    --color-subtle: var(--sway-text-3);
+    --color-accent: var(--sway-accent);
+    --color-accent-hover: var(--sway-accent-hover);
+    --color-accent-pressed: var(--sway-accent-pressed);
+    --color-accent-soft: var(--sway-accent-soft);
+    --color-on-accent: var(--sway-on-accent);
+    --color-positive: var(--sway-positive);
+    --color-positive-soft: var(--sway-positive-soft);
+    --color-danger: var(--sway-danger);
+    --color-danger-soft: var(--sway-danger-soft);
+    --color-warning: var(--sway-warning);
+    --color-warning-soft: var(--sway-warning-soft);
+    --color-overlay: var(--sway-overlay);
+
+    --radius-card: 22px;
+    --radius-field: 12px;
+
+    --shadow-card: var(--sway-shadow-card);
+    --shadow-float: var(--sway-shadow-float);
+    --shadow-press: var(--sway-shadow-press);
+    --shadow-accent: var(--sway-shadow-accent);
+
+    --ease-press: var(--sway-ease-press);
+    --ease-soft: var(--sway-ease-out);
+
+    --animate-page-in: sway-page-in 220ms var(--sway-ease-out) backwards;
+    --animate-fade-in: sway-fade-in 260ms ease both;
+}
+
+@keyframes sway-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes sway-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@layer base {
+    html,
+    body {
+        background: var(--sway-paper);
+    }
+
+    /* RU: Место под полосу прокрутки зарезервировано всегда: при смене вкладки
+       RU: с короткой страницы на длинную вёрстка не сдвигается вбок. */
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    body {
+        color: var(--sway-text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 320ms var(--sway-ease-press);
+    }
+
+    ::selection {
+        background: var(--sway-accent);
+        color: #fff;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+        outline: 2px solid var(--sway-accent);
+        outline-offset: 3px;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        accent-color: var(--sway-accent);
+    }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-page-in,
+    .animate-fade-in {
+        animation: none;
+    }
 }
 
 @layer utilities {
     .custom-scrollbar {
-        /* Firefox */
         scrollbar-width: thin;
-        scrollbar-color: #424242 transparent;
+        scrollbar-color: var(--sway-line-strong) transparent;
     }
 
-    /* Chrome, Edge, Safari */
     .custom-scrollbar::-webkit-scrollbar {
-        width: 4px; /* Ширина полоски */
+        width: 4px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
-        background: transparent; /* Фон дорожки прозрачный */
-        margin-top: 4px;         /* Отступы, чтобы не прилипало к краям */
+        background: transparent;
+        margin-top: 4px;
         margin-bottom: 4px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-        background-color: #424242; /* Цвет ползунка */
-        border-radius: 9999px;     /* Полное скругление */
+        background-color: var(--sway-line-strong);
+        border-radius: 9999px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background-color: #5A5A5A; /* Цвет при наведении */
+        background-color: var(--sway-text-3);
+    }
+
+    .no-scrollbar {
+        scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* ---------- Экран входа (порт auth-visual из OVEL CRM, сигнал — синий SWAY Media) ---------- */
+
+.auth-visual {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        radial-gradient(
+            circle at 50% 48%,
+            rgb(0 136 255 / 0.08),
+            transparent 34%
+        ),
+        #090909;
+}
+
+.auth-visual::before {
+    position: absolute;
+    inset: -20%;
+    background-image:
+        linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px);
+    background-size: 72px 72px;
+    content: "";
+    mask-image: radial-gradient(circle at center, #000, transparent 68%);
+    transform: perspective(700px) rotateX(58deg) rotateZ(-18deg) scale(1.35);
+    animation: auth-grid-drift 28s linear infinite;
+}
+
+.auth-motion {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(300px, 42vw, 640px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+
+.auth-motion__halo,
+.auth-motion__core,
+.auth-motion__signal {
+    position: absolute;
+    border-radius: 999px;
+}
+
+.auth-motion__halo {
+    inset: 0;
+    border: 1px solid rgb(255 255 255 / 11%);
+}
+
+.auth-motion__halo--outer {
+    border-right-color: rgb(255 255 255 / 42%);
+    border-bottom-color: rgb(255 255 255 / 22%);
+    animation: auth-orbit 30s linear infinite;
+}
+
+.auth-motion__halo--inner {
+    inset: 18%;
+    border-color: rgb(255 255 255 / 8%);
+    border-top-color: rgb(0 136 255 / 60%);
+    animation: auth-orbit-reverse 22s linear infinite;
+}
+
+.auth-motion__core {
+    inset: 37%;
+    border: 1px solid rgb(0 136 255 / 28%);
+    background: rgb(0 136 255 / 8%);
+    box-shadow:
+        0 0 0 18px rgb(0 136 255 / 3%),
+        0 0 80px rgb(0 136 255 / 22%);
+    animation: auth-core-pulse 7s ease-in-out infinite;
+}
+
+.auth-motion__signal {
+    top: 49.5%;
+    left: 49.5%;
+    width: 1.2%;
+    aspect-ratio: 1;
+    background: #0088ff;
+    box-shadow: 0 0 22px rgb(0 136 255 / 80%);
+    animation: auth-signal-orbit 16s linear infinite;
+}
+
+@keyframes auth-grid-drift {
+    to {
+        background-position:
+            72px 72px,
+            72px 72px;
+    }
+}
+
+@keyframes auth-orbit {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes auth-orbit-reverse {
+    to {
+        transform: rotate(-360deg);
+    }
+}
+
+@keyframes auth-core-pulse {
+    50% {
+        opacity: 0.72;
+        transform: scale(0.92);
+    }
+}
+
+@keyframes auth-signal-orbit {
+    from {
+        transform: rotate(0deg) translateX(clamp(142px, 20vw, 300px));
+    }
+    to {
+        transform: rotate(360deg) translateX(clamp(142px, 20vw, 300px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-visual::before,
+    .auth-motion__halo,
+    .auth-motion__core,
+    .auth-motion__signal {
+        animation: none;
     }
 }

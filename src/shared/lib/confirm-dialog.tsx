@@ -1,10 +1,17 @@
-"use client"
+"use client";
 
-import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
+import {
+    createContext,
+    useContext,
+    useState,
+    ReactNode,
+    useCallback,
+    useEffect,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { isAxiosError } from "axios"; // 👈 Если axios установлен, лучше импортировать
+import { isAxiosError } from "axios";
 
-interface ConfirmOptions {
+export interface ConfirmOptions {
     title: ReactNode;
     description?: ReactNode;
     confirmText?: string;
@@ -19,6 +26,12 @@ interface ConfirmContextType {
 
 const ConfirmContext = createContext<ConfirmContextType | undefined>(undefined);
 
+/**
+ * RU: Хук для вызова модального подтверждения (например, перед удалением).
+ * EN: Hook to open a confirmation modal (for example, before deletion).
+ * RU: Использование: const { confirm } = useConfirm(); confirm({ title: 'Удалить?', onConfirm: async () => { ... } });
+ * EN: Usage: const { confirm } = useConfirm(); confirm({ title: 'Delete?', onConfirm: async () => { ... } });
+ */
 export const useConfirm = () => {
     const context = useContext(ConfirmContext);
     if (!context) {
@@ -27,6 +40,10 @@ export const useConfirm = () => {
     return context;
 };
 
+/**
+ * RU: Провайдер модального окна подтверждения. Оборачивает дерево, в котором используется useConfirm.
+ * EN: Confirmation modal provider that wraps the tree where useConfirm is used.
+ */
 export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [options, setOptions] = useState<ConfirmOptions>({
@@ -34,43 +51,41 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
         onConfirm: () => {},
     });
     const [isLoading, setIsLoading] = useState(false);
-    
-    // 1. Состояние для ошибки
     const [error, setError] = useState<string | null>(null);
 
     const confirm = useCallback((opts: ConfirmOptions) => {
         setOptions(opts);
-        setError(null); // Сбрасываем старые ошибки при открытии
+        setError(null);
         setIsOpen(true);
     }, []);
 
     const close = useCallback(() => {
         setIsOpen(false);
         setIsLoading(false);
-        setError(null); // Сбрасываем ошибки при закрытии
+        setError(null);
     }, []);
 
     const handleConfirm = async () => {
         setIsLoading(true);
-        setError(null); // Сбрасываем перед новой попыткой
-        
+        setError(null);
+
         try {
             await options.onConfirm();
             close();
-        } catch (e: any) {
+        } catch (e: unknown) {
             console.error(e);
             setIsLoading(false);
 
-            // 2. Обработка ошибки
             let errorMessage = "Произошла неизвестная ошибка";
 
             if (isAxiosError(e) && e.response?.data) {
-                // Обработка ошибок NestJS (message может быть строкой или массивом)
                 const msg = e.response.data.message;
-                errorMessage = Array.isArray(msg) ? msg.join(', ') : msg;
+                errorMessage = Array.isArray(msg)
+                    ? msg.join(", ")
+                    : String(msg);
             } else if (e instanceof Error) {
                 errorMessage = e.message;
-            } else if (typeof e === 'string') {
+            } else if (typeof e === "string") {
                 errorMessage = e;
             }
 
@@ -78,7 +93,6 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    // Закрытие по нажатию Esc
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (isOpen && event.key === "Escape") {
@@ -93,74 +107,67 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
     return (
         <ConfirmContext.Provider value={{ confirm, close }}>
             {children}
-            
+
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={close}
-                            className="absolute inset-0 bg-black/60 cursor-pointer"
+                            className="absolute inset-0 cursor-pointer bg-overlay backdrop-blur-[2px]"
                         />
 
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            role="alertdialog"
+                            aria-modal="true"
+                            initial={{ opacity: 0, scale: 0.96, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="relative bg-white w-full max-w-[440px] rounded-3xl p-8 text-center shadow-2xl overflow-hidden cursor-default"
+                            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                            transition={{
+                                duration: 0.32,
+                                ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="relative w-full max-w-[440px] cursor-default overflow-hidden rounded-[28px] bg-card p-7 text-ink shadow-float"
                         >
-                            <div className="mb-8 flex flex-col gap-2">
-                                <h3 className="text-[22px] leading-tight font-bold text-[#1A1B1E]">
+                            <div className="mb-7 flex flex-col gap-2">
+                                <h3 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink">
                                     {options.title}
                                 </h3>
                                 {options.description && (
-                                    <div className="text-[#656565] text-lg font-medium">
+                                    <div className="text-[15px] text-muted">
                                         {options.description}
                                     </div>
                                 )}
                             </div>
 
-                            {/* 3. Вывод ошибки */}
                             {error && (
-                                <motion.div 
+                                <motion.div
                                     initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    className="mb-6 bg-red-50 text-red-500 px-4 py-3 rounded-xl text-sm font-medium border border-red-100"
+                                    animate={{ opacity: 1, height: "auto" }}
+                                    className="mb-5 rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
                                 >
                                     {error}
                                 </motion.div>
                             )}
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    onClick={handleConfirm}
-                                    disabled={isLoading}
-                                    className="
-                                        h-[52px] rounded-full border-[1.5px] border-[#1A1B1E] 
-                                        text-[#1A1B1E] font-bold text-base 
-                                        transition-all duration-200
-                                        hover:bg-gray-100 active:scale-95
-                                        disabled:opacity-50 disabled:cursor-not-allowed
-                                        cursor-pointer
-                                    "
-                                >
-                                    {isLoading ? "..." : (options.confirmText || "Удалить")}
-                                </button>
+                            <div className="grid grid-cols-2 gap-2">
                                 <button
                                     onClick={close}
                                     disabled={isLoading}
-                                    className="
-                                        h-[52px] rounded-full bg-[#1A1B1E] 
-                                        text-white font-bold text-base 
-                                        transition-all duration-200
-                                        hover:bg-[#333333] active:scale-95
-                                        disabled:opacity-50 disabled:cursor-not-allowed
-                                        cursor-pointer
-                                    "
+                                    className="h-11 cursor-pointer rounded-full border border-line bg-card text-sm font-semibold text-ink transition duration-200 ease-press hover:bg-surface-2 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {options.cancelText || "Отменить"}
+                                    {options.cancelText ?? "Отменить"}
+                                </button>
+                                <button
+                                    onClick={handleConfirm}
+                                    disabled={isLoading}
+                                    className="h-11 cursor-pointer rounded-full bg-danger text-sm font-semibold text-white shadow-press transition duration-200 ease-press hover:opacity-90 active:scale-97 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {isLoading
+                                        ? "..."
+                                        : (options.confirmText ?? "Удалить")}
                                 </button>
                             </div>
                         </motion.div>

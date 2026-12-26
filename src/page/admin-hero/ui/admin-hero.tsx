@@ -1,17 +1,18 @@
 'use client'
 
+import { AdminButton, AdminPageHeader, AdminInput } from "@/shared/admin"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
+import { Plus, Search } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
 import { useConfirm } from "@/shared/lib/confirm-dialog"
 
 import { useAdminHero } from "../api/use-admin-hero"
 import { deleteHero } from "../api/delete-hero"
+import { CatalogTabs } from "@/widgets/catalog-tabs"
+import { useToast } from "@/shared/lib/toast"
+import { getErrorMessage } from "@/shared/utils"
 import { AdminHeroTable } from "./admin-hero-table"
 import { HeroChannelViewDto } from "../types/admin-hero" // Импортируем DTO
 import { reorderHero } from "../api/reorder-hero"
@@ -20,6 +21,7 @@ export const AdminHero = () => {
     const router = useRouter();
     const queryClient = useQueryClient();
     const { confirm } = useConfirm();
+    const toast = useToast();
 
     // Data Fetching
     const { data: heroChannels, isLoading } = useAdminHero();
@@ -52,14 +54,14 @@ export const AdminHero = () => {
         try {
             await reorderHero(newItems.map((item) => item.id));
         } catch (error) {
-            console.error("Ошибка сохранения порядка, откат изменений", error);
+            toast.error(getErrorMessage(error));
             setLocalItems(previousItems);
         }
     };
 
     const handleDelete = (id: number) => {
         confirm({
-            title: "Удалить запись из Hero?",
+            title: "Убрать канал с первого экрана?",
             description: "Канал перестанет отображаться в рекомендациях.",
             confirmText: "Удалить",
             cancelText: "Отмена",
@@ -68,7 +70,7 @@ export const AdminHero = () => {
                     await deleteHero(id);
                     queryClient.invalidateQueries({ queryKey: ['Admin Hero Table'] });
                 } catch (e) {
-                    console.error("Ошибка при удалении", e);
+                    toast.error(getErrorMessage(e));
                 }
             }
         });
@@ -76,20 +78,21 @@ export const AdminHero = () => {
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-8">
-                <AdminPageTitle title="Редактирование hero" className="mb-0!" />
+            <AdminPageHeader
+                title="Каталог"
+                description="Каналы на первом экране сайта. Порядок меняется перетаскиванием"
+                actions={
+                    <AdminButton onClick={() => router.push('/admin/hero/create')}>
+                        <Plus size={16} /> Добавить канал
+                    </AdminButton>
+                }
+            />
+            <CatalogTabs />
 
-                <AdminButton
-                    onClick={() => router.push('/admin/hero/create')}
-                >
-                    Добавить канал
-                </AdminButton>
-            </div>
-
-            <div className="mb-7.5 w-full max-w-[400px]">
+            <div className="mb-4 w-full max-w-[400px]">
                 <AdminInput 
                     placeholder="Поиск по сообщению или ID"
-                    icon={<Search size={16} className="text-white" />}
+                    icon={<Search size={16} />}
                     variant="alternative"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}

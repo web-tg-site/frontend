@@ -1,4 +1,4 @@
-import { AdminSelectOption } from "@/shared/ui/admin/types/admin-select.props";
+import { AdminSelectOption } from "@/shared/admin"
 import * as Icons from "lucide-react";
 
 // Вспомогательная функция для генерации опции

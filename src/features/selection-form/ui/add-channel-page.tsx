@@ -1,13 +1,10 @@
 'use client'
 
+import { AdminPageTitle, AdminBackButton, AdminInput, AdminSelect } from "@/shared/admin"
 import { useState } from "react"
 import { Search } from "lucide-react"
 
 // UI
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminBackButton } from "@/shared/ui/admin/ui/admin-back-button"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
 
 // Entities & Types
 import { ChannelCard } from "@/entities/channel"
@@ -89,12 +86,12 @@ export const AddChannelPage = ({
             <AdminBackButton onClick={() => onBack()} className="mb-6.5"><></></AdminBackButton>
 
             {/* --- ФИЛЬТРЫ --- */}
-            <div className="grid grid-cols-4 gap-1.5 mb-7.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 mb-7.5">
                 {/* Поиск (2 колонки) */}
-                <div className="col-span-2">
+                <div className="md:col-span-2">
                     <AdminInput 
                         placeholder="Поиск" 
-                        icon={<Search size={16} className="text-white"/>}
+                        icon={<Search size={16} className="text-ink"/>}
                         variant="alternative"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -127,7 +124,7 @@ export const AddChannelPage = ({
             </div>
 
             {/* --- СЕТКА КАНАЛОВ --- */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {channelLoading ? (
                     Array.from({ length: 6 }).map((_, idx) => (
                         <ChannelCard 
@@ -149,7 +146,7 @@ export const AddChannelPage = ({
                             />
                         ))
                     ) : (
-                        <div className="col-span-3 text-center text-gray-500 py-10">
+                        <div className="md:col-span-3 text-center text-muted py-10">
                             Каналы не найдены
                         </div>
                     )

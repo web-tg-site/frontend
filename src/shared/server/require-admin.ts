@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 
 /**
- * Пускает только администратора: токен из httpOnly-куки проверяет бэкенд.
- * Каналы может менять только admin, поэтому модератору доступ тоже закрыт.
+ * Пускает администратора и основателя: токен из httpOnly-куки проверяет бэкенд.
+ * Каналы модератор не меняет, поэтому ему доступ закрыт.
  */
 export async function isAdminRequest(): Promise<boolean> {
     const token = (await cookies()).get("accessToken")?.value;
@@ -18,7 +18,7 @@ export async function isAdminRequest(): Promise<boolean> {
         if (!response.ok) return false;
 
         const profile = await response.json();
-        return profile?.type === "admin";
+        return profile?.type === "admin" || profile?.type === "founder";
     } catch {
         return false;
     }

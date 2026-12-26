@@ -1,8 +1,12 @@
-import { Edit, Trash, Pin, BadgeCheck, Menu } from "lucide-react";
+import { BadgeCheck, Menu, Pencil, Pin, Trash2 } from "lucide-react";
+import { AdminBadge, AdminHighlight, AdminIconButton } from "@/shared/admin";
 import { cn } from "@/shared/utils";
 import { AdminHeroRowProps } from "../types/admin-hero";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+
+export const HERO_GRID =
+    "grid grid-cols-[28px_64px_90px_minmax(0,2fr)_80px_220px_80px] gap-4 items-center";
 
 export const AdminHeroRow = ({
     id,
@@ -33,75 +37,49 @@ export const AdminHeroRow = ({
         position: 'relative' as const,
     };
 
-    // Добавили 'auto' в начало сетки для иконки драга
-    const gridClassName = "grid grid-cols-[auto_0.5fr_1fr_3fr_1fr_1fr_0.5fr] gap-4 items-center";
-
-    const renderHighlightedText = (text: string, highlight: string) => {
-        if (!highlight.trim()) return <span className="text-white">{text}</span>;
-        const parts = text.split(new RegExp(`(${highlight})`, "gi"));
-        return (
-            <span>
-                {parts.map((part, i) => {
-                    const isMatch = part.toLowerCase() === highlight.toLowerCase();
-                    return <span key={i} className={isMatch ? "text-white" : "text-gray-500"}>{part}</span>;
-                })}
-            </span>
-        );
-    };
-
     return (
         <div
             ref={setNodeRef}
             style={style}
             className={cn(
-                gridClassName, 
-                "bg-card transition-colors rounded-xl px-5 py-4 text-white text-[14px]",
-                // Меняем стиль при перетаскивании
-                isDragging ? "opacity-50 bg-[#2b2b2b]" : "hover:bg-[#2b2b2b]"
+                HERO_GRID,
+                "border-b border-line-soft px-5 py-4 text-[13px] text-ink transition-colors last:border-0",
+                isDragging ? "bg-surface-2 opacity-60" : "bg-card hover:bg-surface-2"
             )}
         >
-            {/* --- DRAG HANDLE (БУРГЕР) --- */}
-            <div 
+            <button
+                type="button"
+                aria-label="Перетащить"
                 {...attributes} 
                 {...listeners} 
-                className="cursor-grab active:cursor-grabbing p-1 text-gray-500 hover:text-white transition-colors"
+                className="cursor-grab touch-none p-1 text-subtle transition-colors hover:text-ink active:cursor-grabbing"
             >
                 <Menu size={18} />
-            </div>
+            </button>
 
-            <div className="text-gray-400">№{id}</div>
-            <div className="text-gray-300">Канал ID: {channelId}</div>
-            <div className="truncate pr-4 font-medium" title={message}>
-                {renderHighlightedText(message, searchTerm)}
-            </div>
-            <div className="text-gray-300">{time}</div>
-            <div className="flex items-center gap-2">
-                {isPinned ? (
-                    <div title="Закреплено" className="bg-blue-500/20 p-1.5 rounded-lg">
-                        <Pin size={14} className="text-blue-400" />
-                    </div>
-                ) : null}
-                {isVerified ? (
-                    <div title="Верифицировано" className="bg-green-500/20 p-1.5 rounded-lg">
-                        <BadgeCheck size={14} className="text-green-400" />
-                    </div>
-                ) : null}
-                {!isPinned && !isVerified && <span className="text-gray-600">-</span>}
-            </div>
-            <div className="flex items-center justify-end gap-2">
-                <button 
-                    onClick={() => onEdit(id)}
-                    className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all cursor-pointer"
-                >
-                    <Edit size={14} />
-                </button>
-                <button 
-                    onClick={() => onDelete(id)}
-                    className="w-8 h-8 rounded-full bg-white/5 hover:bg-red-500/20 flex items-center justify-center text-gray-400 hover:text-red-500 transition-all cursor-pointer"
-                >
-                    <Trash size={14} />
-                </button>
-            </div>
+            <span className="text-muted tabular-nums">№{id}</span>
+            <span className="text-muted">ID {channelId}</span>
+            <span className="truncate text-[15px] font-medium" title={message}>
+                <AdminHighlight text={message} term={searchTerm} />
+            </span>
+            <span className="text-muted">{time}</span>
+            <span className="flex flex-wrap gap-1.5">
+                {isPinned && (
+                    <AdminBadge tone="accent"><Pin size={12} /> Закреплён</AdminBadge>
+                )}
+                {isVerified && (
+                    <AdminBadge tone="positive"><BadgeCheck size={12} /> Галочка</AdminBadge>
+                )}
+                {!isPinned && !isVerified && <span className="text-subtle">—</span>}
+            </span>
+            <span className="flex justify-end gap-1.5">
+                <AdminIconButton label="Редактировать" onClick={() => onEdit(id)}>
+                    <Pencil size={15} />
+                </AdminIconButton>
+                <AdminIconButton label="Удалить" tone="danger" onClick={() => onDelete(id)}>
+                    <Trash2 size={15} />
+                </AdminIconButton>
+            </span>
         </div>
     );
 };

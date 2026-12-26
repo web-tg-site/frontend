@@ -6,6 +6,7 @@ import { Footer } from "@/widgets/footer";
 import { GlobalCollectionModal } from "@/features/modal-collection/ui/global-collection-modal";
 import { QueryProvider, YandexMetrika } from "@/shared/providers";
 import { CookieBanner } from "@/widgets/cookie-banner";
+import { SiteCounter } from "@/features/site-counter";
 import { Suspense } from "react";
 
 const onest = Onest({
@@ -111,6 +112,7 @@ export default function RootLayout({
             >
                 <Suspense fallback={<></>}>
                     <YandexMetrika />
+                    <SiteCounter />
                 </Suspense>
                 <QueryProvider>
                     <Header />

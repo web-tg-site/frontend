@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Onest } from "next/font/google";
 import "@/shared/styles/admin.css";
-import { AdminLeftPanel } from "@/widgets/admin-left-panel/ui/admin-left-panel";
-import { QueryProvider } from "@/shared/providers";
-import { ConfirmProvider } from "@/shared/lib/confirm-dialog";
+import { AdminProviders } from "@/shared/providers/admin-providers";
+import { AdminShell } from "@/widgets/admin-shell";
+import { THEME_BOOTSTRAP_SCRIPT } from "@/shared/lib/theme/config";
 
 const onest = Onest({
     subsets: ["latin", "cyrillic"],
@@ -13,10 +13,11 @@ const onest = Onest({
 
 export const metadata: Metadata = {
     title: {
-        template: "%s | SWAY Admin",
-        default: "Dashboard | SWAY Admin",
+        template: "%s | SWAY Media",
+        default: "SWAY Media: управление",
     },
-    description: "SWAY Administration Panel",
+    robots: { index: false, follow: false },
+    icons: { icon: "/favicon-32x32.png", apple: "/apple-touch-icon.png" },
 };
 
 export default function RootLayout({
@@ -25,19 +26,17 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="ru">
-            <body className={`${onest.variable} bg-background min-h-screen antialiased py-8 px-5 flex gap-8`}>
-                <QueryProvider>
-                    <ConfirmProvider>
-                        <aside className="sticky top-8 h-fit shrink-0">
-                            <AdminLeftPanel />
-                        </aside>
-
-                        <main className="flex-1 w-full min-w-0">
-                            {children}
-                        </main>
-                    </ConfirmProvider>
-                </QueryProvider>
+        <html lang="ru" className={onest.variable} suppressHydrationWarning>
+            <head>
+                {/* Тема ставится до первой отрисовки, иначе экран мигает */}
+                <script
+                    dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+                />
+            </head>
+            <body className="min-h-screen bg-background antialiased">
+                <AdminProviders>
+                    <AdminShell>{children}</AdminShell>
+                </AdminProviders>
             </body>
         </html>
     );

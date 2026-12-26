@@ -1,25 +1,15 @@
 'use client'
 
+import { AdminSegmentedControl, AdminButton, AdminPageTitle, AdminFormCard, AdminFormGroup, AdminInput, AdminSelect, AdminTextarea, AdminToggleGroup, AdminCheckbox, AdminInlineButton, AdminColorPicker } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
 import { isAxiosError } from "axios"
 
 // UI
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminFormCard } from "@/shared/ui/admin/ui/form/admin-form-card"
-import { AdminFormGroup } from "@/shared/ui/admin/ui/form/admin-form-group"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
-import { AdminTextarea } from "@/shared/ui/admin/ui/form/admin-textarea"
-import { AdminToggleGroup } from "@/shared/ui/admin/ui/form/admin-toggle-group"
-import { AdminCheckbox } from "@/shared/ui/admin/ui/form/admin-checkbox"
-import { AdminInlineButton } from "@/shared/ui/admin/ui/admin-inline-button"
-import { AdminColorPicker } from "@/shared/ui/admin/ui/form/admin-color-picker"
 
 // Utils & Configs
-import { cn, formatPrice } from "@/shared/utils"
+import { formatPrice } from "@/shared/utils"
 import { STATUS_OPTIONS } from "@/page/admin-personal-selection/config/status-options"
 import { CONTENT_OPTIONS } from "../config/content_options"
 
@@ -92,9 +82,6 @@ export const SelectionForm = ({
                 try {
                     setIsFetching(true);
                     const data = await getSelection(id);
-
-                    // ДЕБАГ: Посмотрите в консоль браузера, что реально приходит
-                    console.log("Пришли данные с сервера:", data); 
 
                     // Определяем массив форматов.
                     // @ts-ignore — игнорируем ошибку типов, если в интерфейсе указано неверно
@@ -187,7 +174,7 @@ export const SelectionForm = ({
     };
 
     if (isFetching) {
-        return <div className="text-center py-20 text-white/50 animate-pulse">Загрузка данных...</div>;
+        return <div className="text-center py-20 text-muted animate-pulse">Загрузка данных...</div>;
     }
 
     if (addChannelPage) {
@@ -205,12 +192,12 @@ export const SelectionForm = ({
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-8">
-                <AdminPageTitle title={type === 'create' ? "Создать подборку" : "Редактировать подборку"} className="mb-0!" />
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <AdminPageTitle title={type === 'create' ? "Создать подборку" : "Редактировать подборку"} className="mb-0" />
 
                 <div className="flex items-center gap-4">
                     {errors.root && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in">
+                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium animate-in fade-in">
                             {errors.root.message}
                         </div>
                     )}
@@ -239,7 +226,7 @@ export const SelectionForm = ({
 
             <form className="grid grid-cols-1 gap-7">
                 <AdminFormCard>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                         <AdminFormGroup title="Название компании">
                             <Controller
                                 control={control}
@@ -307,8 +294,8 @@ export const SelectionForm = ({
                     </AdminFormGroup>
 
                     <AdminFormGroup title="Целевая аудитория">
-                        <div className="grid grid-cols-12 gap-3 mb-2.5">
-                            <div className="col-span-11">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 mb-2.5">
+                            <div className="min-w-0">
                                 <Controller
                                     control={control}
                                     name="consumer.title"
@@ -323,7 +310,7 @@ export const SelectionForm = ({
                                 />
                             </div>
 
-                            <div className="col-span-1">
+                            <div>
                                 <Controller
                                     control={control}
                                     name="consumer.gender"
@@ -365,7 +352,7 @@ export const SelectionForm = ({
                             }}
                             render={({ field: { value, onChange } }) => (
                                 <>
-                                    <div className="grid grid-cols-4 gap-y-2.5 gap-x-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-2.5 gap-x-2">
                                         {CONTENT_OPTIONS.map((format) => {
                                             const currentValues = value || [];
                                             const isChecked = currentValues.includes(format);
@@ -386,7 +373,7 @@ export const SelectionForm = ({
                                         })}
                                     </div>
                                     {errors.formats && (
-                                        <p className="text-red-400 text-sm mt-2 px-1 animate-in fade-in">
+                                        <p className="text-danger text-sm mt-2 px-1 animate-in fade-in">
                                             {errors.formats.message}
                                         </p>
                                     )}
@@ -398,7 +385,7 @@ export const SelectionForm = ({
                 {/* ---------------------------------- */}
 
                 <AdminFormCard title="Персональная подборка каналов">
-                    <div className="pb-5 grid grid-cols-3 gap-3">
+                    <div className="pb-5 grid grid-cols-1 md:grid-cols-3 gap-3">
                         {channels?.map((c) => {
                             if (selectedChannelIds?.includes(c.id)) {
                                 return (
@@ -413,7 +400,7 @@ export const SelectionForm = ({
                             }
                         })}
                         {(!selectedChannelIds || selectedChannelIds.length === 0) && (
-                            <p className="text-white/30 text-sm col-span-3 pb-2">Каналы еще не выбраны</p>
+                            <p className="text-muted text-sm md:col-span-3 pb-2">Каналы еще не выбраны</p>
                         )}
                     </div>
                     <AdminInlineButton type="button" onClick={() => setAddChannelPage(true)}>
@@ -422,24 +409,22 @@ export const SelectionForm = ({
                 </AdminFormCard>
 
                 <AdminFormCard title="Итоговая стоимость">
-                    <div className="flex items-center gap-5 mb-5">
-                        <SelectButton
-                            text="Автоматический подсчет"
-                            selected={selectedCalculate === 'auto'}
-                            onClick={() => {
-                                setSelectedCalculate('auto');
-                            }}
-                        />
-
-                        <SelectButton
-                            text="Ввести вручную"
-                            selected={selectedCalculate === 'manual'}
-                            onClick={() => {
-                                setSelectedCalculate('manual');
-                                if (!manualTotal) setManualTotal(`${formatPrice(autoTotal)} ₽`);
-                            }}
-                        />
-                    </div>
+                    <AdminSegmentedControl
+                        aria-label="Как считать стоимость"
+                        tone="muted"
+                        className="mb-4"
+                        value={selectedCalculate}
+                        options={[
+                            { value: 'auto', label: 'Автоматический подсчет' },
+                            { value: 'manual', label: 'Ввести вручную' }
+                        ]}
+                        onChange={(value) => {
+                            setSelectedCalculate(value);
+                            if (value === 'manual' && !manualTotal) {
+                                setManualTotal(`${formatPrice(autoTotal)} ₽`);
+                            }
+                        }}
+                    />
 
                     <Controller
                         control={control}
@@ -454,7 +439,7 @@ export const SelectionForm = ({
                                     field.onChange(e.target.value);
                                 }}
                                 disabled={selectedCalculate === 'auto'}
-                                className="disabled:opacity-100 disabled:text-white"
+                                className="disabled:opacity-100 disabled:text-ink"
                                 error={errors.total?.message}
                             />
                         )}
@@ -462,30 +447,5 @@ export const SelectionForm = ({
                 </AdminFormCard>
             </form>
         </div>
-    )
-}
-
-const SelectButton = ({
-    selected,
-    onClick,
-    text
-}: {
-    selected: boolean,
-    onClick: () => void,
-    text: string
-}) => {
-    return (
-        <button
-            type="button"
-            className={cn(
-                "text-[14px] transition-all duration-300 ease-in-out font-medium",
-                selected
-                    ? "text-white underline underline-offset-4 decoration-white"
-                    : "text-white/40 hover:text-white cursor-pointer"
-            )}
-            onClick={onClick}
-        >
-            {text}
-        </button>
     )
 }

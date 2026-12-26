@@ -34,21 +34,21 @@ export const ChannelCard = ({
         return (
             <div className={cn(
                 "py-3 px-4 rounded-[20px] border border-transparent",
-                isAdmin ? "bg-background" : "bg-white"
+                isAdmin ? "bg-surface-2" : "bg-white"
             )}>
                 <div className="flex items-center mb-[21px]">
-                    <div className={cn("w-[100px] h-[100px] rounded-[20px] mr-5 animate-pulse shrink-0", isAdmin ? "bg-white/5" : "bg-gray-200")} />
+                    <div className={cn("w-[100px] h-[100px] rounded-[20px] mr-5 animate-pulse shrink-0", isAdmin ? "bg-surface-3" : "bg-gray-200")} />
                     <div className="flex-1">
-                        <div className={cn("h-7 w-3/4 rounded-lg mb-2 animate-pulse", isAdmin ? "bg-white/5" : "bg-gray-200")} />
+                        <div className={cn("h-7 w-3/4 rounded-lg mb-2 animate-pulse", isAdmin ? "bg-surface-3" : "bg-gray-200")} />
                         <div className="flex items-center gap-1.5">
-                            <div className={cn("w-[9px] h-[9px] rounded-full animate-pulse", isAdmin ? "bg-white/5" : "bg-gray-200")} />
-                            <div className={cn("h-4 w-1/3 rounded-md animate-pulse", isAdmin ? "bg-white/5" : "bg-gray-200")} />
+                            <div className={cn("w-[9px] h-[9px] rounded-full animate-pulse", isAdmin ? "bg-surface-3" : "bg-gray-200")} />
+                            <div className={cn("h-4 w-1/3 rounded-md animate-pulse", isAdmin ? "bg-surface-3" : "bg-gray-200")} />
                         </div>
                     </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                    <div className={cn("h-[60px] w-full rounded-2xl animate-pulse", isAdmin ? "bg-white/5" : "bg-gray-100")} />
-                    <div className={cn("h-[60px] w-full rounded-2xl animate-pulse", isAdmin ? "bg-white/5" : "bg-gray-100")} />
+                    <div className={cn("h-[60px] w-full rounded-2xl animate-pulse", isAdmin ? "bg-surface-3" : "bg-gray-100")} />
+                    <div className={cn("h-[60px] w-full rounded-2xl animate-pulse", isAdmin ? "bg-surface-3" : "bg-gray-100")} />
                 </div>
             </div>
         )
@@ -68,7 +68,7 @@ export const ChannelCard = ({
     const cardClassName = cn(
         "py-3 px-4 rounded-[20px] group block transition-all duration-300",
         !isAdmin && "bg-white hover:-translate-y-1 hover:shadow-xl",
-        isAdmin && "bg-[#1E1E1E] border border-transparent hover:border-white/10"
+        isAdmin && "bg-surface-2 border border-transparent hover:border-line-strong"
     );
 
     const cardContent = (
@@ -92,7 +92,7 @@ export const ChannelCard = ({
                 <div className="flex-1 min-w-0 pr-2">
                     <p className={cn(
                         "mb-1.5 lg:text-[24px] text-[20px] font-medium leading-tight line-clamp-2",
-                        isAdmin ? "text-white" : "text-black"
+                        isAdmin ? "text-ink" : "text-black"
                     )}>
                         {name}
                     </p>
@@ -117,9 +117,9 @@ export const ChannelCard = ({
                         className={cn(
                             "mb-auto ml-auto cursor-pointer w-10.5 h-10.5 rounded-full flex items-center justify-center shrink-0 z-10 transition-all hover:scale-105",
                             !isAdmin && "bg-black text-white hover:bg-black/80",
-                            isAdmin && buttonAction === 'add' && !isSelected && "bg-white text-black hover:bg-gray-200",
-                            isAdmin && buttonAction === 'add' && isSelected && "bg-[#22C55E] text-white",
-                            isAdmin && buttonAction === 'delete' && "bg-[#DD2C00] text-white hover:bg-[#BF2600]"
+                            isAdmin && buttonAction === 'add' && !isSelected && "bg-ink text-on-ink hover:opacity-80",
+                            isAdmin && buttonAction === 'add' && isSelected && "bg-positive text-white",
+                            isAdmin && buttonAction === 'delete' && "bg-danger-soft text-danger hover:bg-danger hover:text-white"
                         )}
                     >
                         {isAdmin && buttonAction === 'delete' ? (
@@ -175,12 +175,12 @@ const BottomCard = ({
         <div className={cn(
             "w-full pt-1 pb-2 px-2 border text-center rounded-2xl transition-colors duration-300",
             !isAdmin && "border-black/5 bg-[#F9F9F9] group-hover:bg-[#f0f0f0]",
-            isAdmin && "border-transparent bg-background" 
+            isAdmin && "border-transparent bg-card" 
         )}>
-            <Text variant="2" className={cn(isAdmin ? "text-white" : "text-black")}>
+            <Text variant="2" className={cn(isAdmin ? "text-ink" : "text-black")}>
                 {topText}
             </Text>
-            <Text variant="4" className={cn(isAdmin ? "text-[#656565]" : "text-black/60")}>
+            <Text variant="4" className={cn(isAdmin ? "text-muted" : "text-black/60")}>
                 {bottomText}
             </Text>
         </div>

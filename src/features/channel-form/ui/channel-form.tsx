@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminPageTitle, AdminButton, AdminFormCard, AdminInput, AdminSelect, AdminFileUpload, AdminFormGroup, AdminCheckbox, AdminToggleGroup } from "@/shared/admin"
 import { useState, useEffect } from "react"
 import { useForm, Controller, useFieldArray, SubmitHandler } from "react-hook-form"
 import axios, { isAxiosError } from "axios"
@@ -8,15 +9,6 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 
 // UI Components
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminFormCard } from "@/shared/ui/admin/ui/form/admin-form-card"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
-import { AdminFileUpload } from "@/shared/ui/admin/ui/form/admin-file-upload"
-import { AdminFormGroup } from "@/shared/ui/admin/ui/form/admin-form-group"
-import { AdminCheckbox } from "@/shared/ui/admin/ui/form/admin-checkbox"
-import { AdminToggleGroup } from "@/shared/ui/admin/ui/form/admin-toggle-group"
 
 // Types & Utils
 import { ChannelFormProps } from "../types/channel-form.props"
@@ -234,18 +226,18 @@ export const ChannelForm = ({
     };
 
     if (isFetching) {
-        return <div className="text-white text-center py-10">Загрузка данных канала...</div>;
+        return <div className="text-ink text-center py-10">Загрузка данных канала...</div>;
     }
 
     return (
         <div>
             <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="flex items-center justify-between mb-8">
-                    <AdminPageTitle title={type === 'create' ? "Добавить канал" : "Редактировать канал"} className="mb-0!" />
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <AdminPageTitle title={type === 'create' ? "Добавить канал" : "Редактировать канал"} className="mb-0" />
 
                     <div className="flex items-center gap-4">
                         {errors.root && (
-                            <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium">
+                            <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium">
                                 {errors.root.message}
                             </div>
                         )}
@@ -262,7 +254,7 @@ export const ChannelForm = ({
 
                 <div className="grid grid-cols-1 gap-7">
                     <AdminFormCard title="Основные настройки">
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                             <Controller
                                 control={control}
                                 name="name"
@@ -289,7 +281,7 @@ export const ChannelForm = ({
                                 )}
                             />
 
-                            <div className="col-span-2">
+                            <div className="md:col-span-2">
                                 <Controller
                                     control={control}
                                     name="socialType"
@@ -355,7 +347,7 @@ export const ChannelForm = ({
 
                     <AdminFormCard title="Аудитория" className="grid grid-cols-1 gap-5">
                         <AdminFormGroup title="Как читают канал">
-                            <div className="grid grid-cols-4 gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
                                 <Controller
                                     control={control}
                                     name="lectureHall.statsData.likes"
@@ -392,7 +384,7 @@ export const ChannelForm = ({
                         </AdminFormGroup>
 
                         <AdminFormGroup title="Интересы">
-                            <div className="grid grid-cols-3 gap-2.5 mb-3">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 mb-3">
                                 {interestFields.map((field, index) => (
                                     <Controller
                                         key={field.id}
@@ -403,17 +395,17 @@ export const ChannelForm = ({
                                                 placeholder="Введите текст"
                                                 value={inputField.value}
                                                 onChange={inputField.onChange}
-                                                icon={(interestFields.length > 1 || inputField.value) ? <Trash size={18} className="hover:text-red-400 transition-colors" /> : undefined}
+                                                icon={(interestFields.length > 1 || inputField.value) ? <Trash size={18} className="hover:text-danger transition-colors" /> : undefined}
                                                 onIconClick={() => removeInterest(index)}
                                             />
                                         )}
                                     />
                                 ))}
                             </div>
-                            <button type="button" onClick={() => appendInterest({ value: '' })} className="underline underline-offset-2 text-[12px] text-white/80 transition hover:text-white cursor-pointer">Добавить поле</button>
+                            <button type="button" onClick={() => appendInterest({ value: '' })} className="underline underline-offset-2 text-[12px] text-muted transition hover:text-ink cursor-pointer">Добавить поле</button>
                         </AdminFormGroup>
 
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                             <AdminFormGroup title="Формат потребления">
                                 <Controller control={control} name="lectureHall.consumption" rules={{ required: "Поле не заполнено" }} render={({ field }) => <AdminInput {...field} placeholder="Введите текст" error={errors.lectureHall?.consumption?.message} />} />
                             </AdminFormGroup>
@@ -425,24 +417,24 @@ export const ChannelForm = ({
                             </AdminFormGroup>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                             <AdminFormGroup title="Частота пробления">
                                 <Controller control={control} name="lectureHall.frequency" rules={{ required: "Поле не заполнено" }} render={({ field }) => <AdminInput {...field} placeholder="Введите текст" error={errors.lectureHall?.frequency?.message} />} />
                             </AdminFormGroup>
-                            <AdminFormGroup title="География" className="col-span-2">
-                                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                            <AdminFormGroup title="География" className="md:col-span-2">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-3">
                                     {geoFields.map((field, index) => (
                                         <div key={field.id} className="flex gap-2 relative">
                                             <div className="w-[60%]">
                                                 <Controller control={control} name={`lectureHall.geographyItems.${index}.name`} rules={{ required: "Укажите страну" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="Страна" value={inputField.value} onChange={inputField.onChange} error={fieldState.error?.message} />} />
                                             </div>
                                             <div className="w-[40%]">
-                                                <Controller control={control} name={`lectureHall.geographyItems.${index}.percent`} rules={{ required: "Укажите %", validate: (val) => Number(val) <= 100 || "Макс 100%" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="%" value={inputField.value} onChange={(e) => handleNumberInput(e.target.value, inputField.onChange)} error={fieldState.error?.message} icon={<Trash size={18} className="hover:text-red-400 transition-colors" />} onIconClick={() => removeGeo(index)} />} />
+                                                <Controller control={control} name={`lectureHall.geographyItems.${index}.percent`} rules={{ required: "Укажите %", validate: (val) => Number(val) <= 100 || "Макс 100%" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="%" value={inputField.value} onChange={(e) => handleNumberInput(e.target.value, inputField.onChange)} error={fieldState.error?.message} icon={<Trash size={18} className="hover:text-danger transition-colors" />} onIconClick={() => removeGeo(index)} />} />
                                             </div>
                                         </div>
                                     ))}
                                 </div>
-                                <button type="button" onClick={() => appendGeo({ name: '', percent: '' })} className="underline underline-offset-2 text-[12px] text-white/80 transition hover:text-white cursor-pointer">Добавить поле</button>
+                                <button type="button" onClick={() => appendGeo({ name: '', percent: '' })} className="underline underline-offset-2 text-[12px] text-muted transition hover:text-ink cursor-pointer">Добавить поле</button>
                             </AdminFormGroup>
                         </div>
                     </AdminFormCard>
@@ -453,7 +445,7 @@ export const ChannelForm = ({
                                 control={control}
                                 name="content.formats"
                                 render={({ field }) => (
-                                    <div className="grid grid-cols-4 gap-y-2.5 gap-x-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-2.5 gap-x-2">
                                         {FORMAT_OPTIONS.map((format) => (
                                             <AdminCheckbox
                                                 key={format}
@@ -471,7 +463,7 @@ export const ChannelForm = ({
                         </AdminFormGroup>
 
                         <AdminFormGroup title="Статистика">
-                            <div className="grid grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                                 <Controller control={control} name="content.stats.overallCoverage" rules={{ required: "Поле не заполнено" }} render={({ field }) => <AdminInput {...field} placeholder="Средний охват постов (просмотры)" error={errors.content?.stats?.overallCoverage?.message} />} />
                                 <Controller control={control} name="content.stats.monthlyCoverage" rules={{ required: "Поле не заполнено" }} render={({ field }) => <AdminInput {...field} placeholder="Средний охват в месяц (просмотры)" error={errors.content?.stats?.monthlyCoverage?.message} />} />
                                 <Controller control={control} name="content.stats.er" rules={{ required: "Поле не заполнено" }} render={({ field }) => <AdminInput {...field} placeholder="ER (число в %)" error={errors.content?.stats?.er?.message} onChange={(e) => handleNumberInput(e.target.value, field.onChange)} />} />
@@ -481,7 +473,7 @@ export const ChannelForm = ({
 
                     <AdminFormCard title="Стоимость рекламы">
                         <AdminFormGroup title="Средняя цена">
-                            <div className="grid grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                                 <Controller control={control} name="priceAdd.advertisement" rules={{ required: "Укажите цену" }} render={({ field }) => <AdminInput {...field} placeholder="Рекламный пост" error={errors.priceAdd?.advertisement?.message} />} />
                                 <Controller control={control} name="priceAdd.integration" rules={{ required: "Укажите цену" }} render={({ field }) => <AdminInput {...field} placeholder="Интеграция" error={errors.priceAdd?.integration?.message} />} />
                                 <Controller control={control} name="priceAdd.repost" rules={{ required: "Укажите цену" }} render={({ field }) => <AdminInput {...field} placeholder="Репост" error={errors.priceAdd?.repost?.message} />} />

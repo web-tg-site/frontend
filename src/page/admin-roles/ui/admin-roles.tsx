@@ -1,15 +1,11 @@
 'use client'
 
+import { AdminButton, AdminPageHeader, AdminSectionHeader, AdminInput, AdminSelect, AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
+import { Plus, Search } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminPageTitle } from "@/shared/ui/admin/ui/admin-page-title"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
-import { AdminSelect } from "@/shared/ui/admin/ui/form/admin-select"
-import { AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/ui/admin/ui/admin-pagination"
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
 import { useConfirm } from "@/shared/lib/confirm-dialog"
 
@@ -17,12 +13,16 @@ import { ROLES_OPTION } from "../config/roles-option"
 import { useAdminTable } from "../api/use-admin-table"
 import { deleteAdmin } from "../api/delete-admin"
 import { updateAdminRole } from "../api/update-admin-role"
+import { SettingsTabs } from "@/widgets/settings-tabs"
+import { useToast } from "@/shared/lib/toast"
+import { getErrorMessage } from "@/shared/utils"
 import { AdminRolesTable } from "./admin-roles-table"
 
 export const AdminRoles = () => {
     const router = useRouter();
     const queryClient = useQueryClient();
     const { confirm } = useConfirm();
+    const toast = useToast();
 
     // Загрузка данных
     const { data: admins, isLoading: adminLoading } = useAdminTable();
@@ -66,7 +66,7 @@ export const AdminRoles = () => {
                     await deleteAdmin(id);
                     queryClient.invalidateQueries({ queryKey: ['Admin Table'] });
                 } catch(e) {
-                    console.error(e);
+                    toast.error(getErrorMessage(e));
                 }
             }
         });
@@ -77,26 +77,42 @@ export const AdminRoles = () => {
         try {
             await updateAdminRole(id, newRole);
             queryClient.invalidateQueries({ queryKey: ['Admin Table'] });
+            // Могли поменять роль себе: меню и разделы зависят от неё
+            queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
+            toast.success('Роль изменена');
         } catch (e) {
-            console.error(e);
+            toast.error(getErrorMessage(e));
         }
     }
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-8">
-                <AdminPageTitle title="Роли и права" className="mb-0!" />
-                <AdminButton onClick={() => router.push('/admin/roles/create')}>
-                    Добавить участника
-                </AdminButton>
-            </div>
+            <AdminPageHeader title="Настройки" />
+            <SettingsTabs />
+            <AdminSectionHeader
+                className="mb-4"
+                title="Пользователи и роли"
+                description="Менеджер ведёт заявки, свои сделки и подборки. Суперадмин управляет всем, кроме финансов. Финансы видит только основатель."
+                actions={
+                    <AdminButton onClick={() => router.push('/admin/roles/create')}>
+                        <Plus size={16} /> Добавить участника
+                    </AdminButton>
+                }
+            />
 
-            <div className="grid grid-cols-4 gap-1.5 mb-7.5">
-                <div className="col-span-3">
+            {admins && !admins.some((user) => user.role === 'founder') && (
+                <p className="mb-4 rounded-card bg-warning-soft px-5 py-4 text-[15px] text-warning">
+                    Основатель ещё не назначен, поэтому раздел «Финансы» никому не виден.
+                    Выберите себе роль «Основатель». После этого назначать основателей сможет только основатель.
+                </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 mb-4 gap-2">
+                <div className="sm:col-span-1 xl:col-span-3">
                     <AdminInput 
                         placeholder="Поиск"
                         variant="alternative"
-                        icon={<Search className="text-white" size={16} />}
+                        icon={<Search size={16} />}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />

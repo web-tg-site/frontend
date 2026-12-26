@@ -1,5 +1,6 @@
 import { AdminHeroTableProps } from "../types/admin-hero";
-import { AdminHeroRow } from "./admin-hero-row";
+import { AdminTable } from "@/shared/admin";
+import { AdminHeroRow, HERO_GRID } from "./admin-hero-row";
 
 // DND Imports
 import {
@@ -18,6 +19,16 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
+
+const COLUMNS = [
+    { header: "" },
+    { header: "Номер" },
+    { header: "Канал" },
+    { header: "Сообщение" },
+    { header: "Время" },
+    { header: "Отметки" },
+    { header: "Действия", align: "right" as const },
+];
 
 export const AdminHeroTable = ({ 
     items, 
@@ -53,75 +64,37 @@ export const AdminHeroTable = ({
         }
     };
 
-    // Сетка с местом под бургер (auto в начале)
-    const gridClassName = "grid grid-cols-[auto_0.5fr_1fr_3fr_1fr_1fr_0.5fr] gap-4 items-center";
-
     return (
-        <div className="w-full">
-            <div className="min-w-[900px]">
-                
-                {/* Заголовок таблицы */}
-                <div className={`${gridClassName} px-5 mb-4 text-gray-500 text-[14px]`}>
-                    <div className="w-[18px]"></div> {/* Плейсхолдер над бургером */}
-                    <div>Номер</div>
-                    <div>ID Канала</div>
-                    <div>Сообщение</div>
-                    <div>Время</div>
-                    <div>Статус</div>
-                    <div className="text-right pr-2">Действия</div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                    {isLoading ? (
-                        [...Array(4)].map((_, index) => (
-                            <div key={index} className={`${gridClassName} bg-card rounded-xl px-5 py-4 animate-pulse h-[60px]`}>
-                                <div className="h-4 w-4 bg-white/5 rounded" />
-                                <div className="h-3 w-8 bg-white/5 rounded" />
-                                <div className="h-3 w-20 bg-white/5 rounded" />
-                                <div className="h-3 w-32 bg-white/5 rounded" />
-                                <div className="h-3 w-16 bg-white/5 rounded" />
-                                <div className="flex gap-2">
-                                    <div className="w-6 h-6 rounded bg-white/5" />
-                                    <div className="w-6 h-6 rounded bg-white/5" />
-                                </div>
-                                <div className="flex justify-end gap-2">
-                                    <div className="w-8 h-8 rounded-full bg-white/5" />
-                                    <div className="w-8 h-8 rounded-full bg-white/5" />
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <DndContext 
-                            sensors={sensors} 
-                            collisionDetection={closestCenter} 
-                            onDragEnd={handleDragEnd}
-                            modifiers={[restrictToVerticalAxis]} // Запрет движения влево-вправо
-                        >
-                            <SortableContext 
-                                items={items.map(i => i.id)} 
-                                strategy={verticalListSortingStrategy}
-                                disabled={!!searchTerm} // Отключаем драг при поиске
-                            >
-                                {items.map((item) => (
-                                    <AdminHeroRow 
-                                        key={item.id}
-                                        {...item}
-                                        searchTerm={searchTerm}
-                                        onDelete={onDelete}
-                                        onEdit={onEdit}
-                                    />
-                                ))}
-                            </SortableContext>
-                        </DndContext>
-                    )}
-                </div>
-
-                {!isLoading && items.length === 0 && (
-                    <div className="text-center text-gray-500 py-10 text-[14px]">
-                        {searchTerm ? "Ничего не найдено" : "Список пуст"}
-                    </div>
-                )}
-            </div>
-        </div>
+        <AdminTable
+            columns={COLUMNS}
+            gridClassName={HERO_GRID}
+            isLoading={isLoading}
+            itemsCount={items.length}
+            searchTerm={searchTerm}
+            minWidth="900px"
+        >
+            <DndContext 
+                sensors={sensors} 
+                collisionDetection={closestCenter} 
+                onDragEnd={handleDragEnd}
+                modifiers={[restrictToVerticalAxis]}
+            >
+                <SortableContext 
+                    items={items.map(i => i.id)} 
+                    strategy={verticalListSortingStrategy}
+                    disabled={!!searchTerm} // При поиске список неполный, порядок не меняем
+                >
+                    {items.map((item) => (
+                        <AdminHeroRow 
+                            key={item.id}
+                            {...item}
+                            searchTerm={searchTerm}
+                            onDelete={onDelete}
+                            onEdit={onEdit}
+                        />
+                    ))}
+                </SortableContext>
+            </DndContext>
+        </AdminTable>
     );
 };

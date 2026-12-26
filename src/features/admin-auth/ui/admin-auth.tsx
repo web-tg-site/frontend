@@ -1,5 +1,6 @@
 "use client"
 
+import { SwayLogo, AdminFormError, AdminButton, AdminInput } from "@/shared/admin"
 import { useState } from "react"
 import { useForm, SubmitHandler } from "react-hook-form"
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3"
@@ -7,9 +8,6 @@ import { AxiosError } from "axios"
 import { useRouter } from "next/navigation"
 
 import { GoogleRecaptchaProvider } from "@/shared/providers"
-import { AdminCard } from "@/shared/ui"
-import { AdminButton } from "@/shared/ui/admin/ui/admin-button"
-import { AdminInput } from "@/shared/ui/admin/ui/form/admin-input"
 import { LoginFormData } from "../types/login-form-data"
 import { sendAuth } from "../api/send-auth"
 import { setAuthCookie } from "../actions/auth.actions"
@@ -70,8 +68,6 @@ const AdminAuthContent = () => {
             let errorMessage = "Произошла неизвестная ошибка"
 
             if (error instanceof AxiosError) {
-                console.log("Axios ошибка, статус:", error.response?.status)
-                console.log("Axios ошибка, данные:", error.response?.data)
                 
                 const backendMessage = error.response?.data?.message
 
@@ -92,23 +88,28 @@ const AdminAuthContent = () => {
     }
 
     return (
-        <div className="w-screen h-screen flex items-center justify-center">
-            <AdminCard className="p-7.5 min-w-[500px]">
-                {/* ✅ Явный preventDefault */}
-                <form 
+        <div className="grid min-h-screen bg-card lg:grid-cols-[minmax(420px,0.9fr)_minmax(480px,1.1fr)]">
+            <section className="flex w-full max-w-[620px] flex-col justify-center gap-12 px-[clamp(24px,7vw,96px)] py-12">
+                <SwayLogo className="h-9 self-start text-ink" />
+
+                <div>
+                    <h1 className="text-[clamp(38px,5vw,64px)] leading-[0.95] font-semibold tracking-[-0.05em] text-ink">
+                        Вход в систему
+                    </h1>
+                    <p className="mt-5 max-w-[430px] text-muted">
+                        Управление SWAY Media. Доступ выдаёт администратор.
+                    </p>
+                </div>
+
+                <form
                     onSubmit={(e) => {
                         e.preventDefault()
                         handleSubmit(onSubmit)(e)
                     }}
                 >
-                    <p className="text-white text-center text-[20px] mb-7">
-                        Войти в систему
-                    </p>
-
-                    {/* ✅ Отображаем ошибку из useState */}
                     {serverError && (
-                        <div className="mb-4 p-3 bg-red-900/20 border border-red-500/20 rounded-xl text-red-200 text-sm text-center">
-                            {serverError}
+                        <div className="mb-4">
+                            <AdminFormError error={serverError} />
                         </div>
                     )}
 
@@ -137,17 +138,17 @@ const AdminAuthContent = () => {
 
                     <AdminButton 
                         type="submit" 
-                        className="w-full text-center mb-4"
+                        className="mb-4 min-h-[52px] w-full"
                         loading={isSubmitting}
                     >
                         Войти
                     </AdminButton>
 
-                    <p className="text-[10px] text-white/20 text-center leading-tight">
+                    <p className="text-[11px] text-muted leading-tight">
                         This site is protected by reCAPTCHA and the Google{' '}
                         <a 
                             href="https://policies.google.com/privacy" 
-                            className="hover:text-white/40 transition-colors" 
+                            className="hover:text-muted transition-colors" 
                             target="_blank" 
                             rel="noreferrer"
                         >
@@ -155,7 +156,7 @@ const AdminAuthContent = () => {
                         </a> and{' '}
                         <a 
                             href="https://policies.google.com/terms" 
-                            className="hover:text-white/40 transition-colors" 
+                            className="hover:text-muted transition-colors" 
                             target="_blank" 
                             rel="noreferrer"
                         >
@@ -163,7 +164,16 @@ const AdminAuthContent = () => {
                         </a> apply.
                     </p>
                 </form>
-            </AdminCard>
+            </section>
+
+            <aside className="auth-visual hidden lg:block" aria-hidden="true">
+                <div className="auth-motion">
+                    <i className="auth-motion__halo auth-motion__halo--outer" />
+                    <i className="auth-motion__halo auth-motion__halo--inner" />
+                    <i className="auth-motion__core" />
+                    <i className="auth-motion__signal" />
+                </div>
+            </aside>
         </div>
     )
 }

@@ -1,7 +1,10 @@
-import React from 'react'
+import type { Metadata } from 'next'
+import { AdminOverview } from '@/page/admin-overview'
 
-export default function page() {
-    return (
-        <div></div>
-    )
+export const metadata: Metadata = {
+    title: 'Обзор'
+}
+
+export default function Page() {
+    return <AdminOverview />
 }

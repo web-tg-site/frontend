@@ -1,0 +1,58 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { useLeads } from "@/entities/crm";
+import { getSelection } from "@/features/selection-form/api/get-selection";
+import { AdminLoading } from "@/shared/admin";
+import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
+import { DealForm, emptyPlacement, type DealDraft } from "./deal-form";
+
+/** Новая сделка: пустая, из заявки (?lead=) или из подборки (?selection=). */
+export const CreateDeal = () => {
+    const params = useSearchParams();
+    const leadId = Number(params.get("lead")) || undefined;
+    const selectionId = params.get("selection") || undefined;
+
+    const { data: profile } = useAdminProfile();
+    const leads = useLeads();
+    const selection = useQuery({
+        queryKey: ["deal-selection", selectionId],
+        queryFn: () => getSelection(selectionId as string),
+        enabled: Boolean(selectionId),
+    });
+
+    if (
+        !profile ||
+        (leadId && leads.isLoading) ||
+        (selectionId && selection.isLoading)
+    ) {
+        return <AdminLoading title="Готовим сделку..." />;
+    }
+
+    const lead = leads.data?.find((item) => item.id === leadId);
+    const initial: DealDraft = {
+        client: selection.data?.for.name ?? lead?.name ?? lead?.telegram ?? "",
+        contract: "service",
+        levyApplies: true,
+        amount: "",
+        note: lead?.comment ?? "",
+        managerId: lead?.managerId ?? profile.id,
+        placements: selection.data
+            ? selection.data.selection.map((channel) => ({
+                  ...emptyPlacement(),
+                  channelId: Number(channel.id),
+                  channelName: channel.name,
+                  clientPrice: String(channel.coast),
+              }))
+            : [emptyPlacement()],
+    };
+
+    return (
+        <DealForm
+            initial={initial}
+            leadId={lead?.id}
+            selectionId={selection.data?.id}
+        />
+    );
+};
