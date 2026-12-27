@@ -243,3 +243,18 @@ export interface Overview {
     selections: number;
     money: { net: number; received: number; ratesMissing: boolean } | null;
 }
+
+/** Кому приходят письма о новых заявках. */
+export interface LeadRecipients {
+    /** Общая почта: на неё идут письма, если никто не выбран. */
+    fallbackEmail: string | null;
+    people: {
+        id: number;
+        name: string;
+        email: string;
+        photo: string | null;
+        /** Без доступа к заявкам контакты клиентов не отправляем. */
+        canReceive: boolean;
+        selected: boolean;
+    }[];
+}

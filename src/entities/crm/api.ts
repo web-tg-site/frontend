@@ -17,6 +17,7 @@ import type {
     FinanceRate,
     FinanceSettings,
     Lead,
+    LeadRecipients,
     Manager,
     Overview,
     SiteAnalytics,
@@ -42,6 +43,30 @@ export const useLeads = (enabled = true) =>
         enabled,
         staleTime: 0,
     });
+
+const RECIPIENTS_KEY = ["lead-recipients"];
+
+export const useLeadRecipients = () =>
+    useQuery({
+        queryKey: RECIPIENTS_KEY,
+        queryFn: () => get<LeadRecipients>("/leads/recipients"),
+        // Форма строится из ответа, поэтому старый список не показываем
+        gcTime: 0,
+        staleTime: 0,
+        refetchOnWindowFocus: false,
+    });
+
+export const useSaveLeadRecipients = (onDone: () => void) => {
+    const toast = useToast();
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            $apiAdmin.put("/leads/recipients", { ids }),
+        onSuccess: () => {
+            toast.success("Получатели заявок сохранены");
+            onDone();
+        },
+    });
+};
 
 export const useManagers = (enabled = true) =>
     useQuery({

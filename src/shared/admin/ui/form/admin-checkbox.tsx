@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { cn } from "@/shared/utils";
 
 interface AdminCheckboxProps {
@@ -6,6 +7,9 @@ interface AdminCheckboxProps {
     label?: string;
     className?: string;
     disabled?: boolean;
+    /** span — когда строка целиком уже обёрнута в label. */
+    as?: "label" | "span";
+    "aria-label"?: string;
 }
 
 /**
@@ -18,11 +22,13 @@ export const AdminCheckbox = ({
     label,
     className,
     disabled,
+    as: Tag = "label",
+    "aria-label": ariaLabel,
 }: AdminCheckboxProps) => {
     return (
-        <label
+        <Tag
             className={cn(
-                "flex items-center gap-3 cursor-pointer group select-none w-fit",
+                "relative flex items-center gap-3 cursor-pointer group select-none w-fit",
                 disabled && "opacity-50 cursor-not-allowed",
                 className,
             )}
@@ -30,7 +36,8 @@ export const AdminCheckbox = ({
             {/* Скрытый нативный чекбокс */}
             <input
                 type="checkbox"
-                className="hidden"
+                aria-label={ariaLabel}
+                className="peer sr-only"
                 checked={checked}
                 onChange={(e) => onChange(e.target.checked)}
                 disabled={disabled}
@@ -40,18 +47,19 @@ export const AdminCheckbox = ({
             <div
                 className={cn(
                     "relative flex items-center justify-center w-[22px] h-[22px]",
-                    "rounded-md border-2 transition duration-200 ease-press",
+                    "rounded-md border-2 peer-focus-visible:ring-4 peer-focus-visible:ring-ink/8 transition duration-200 ease-press",
                     // Цвета рамки
                     checked
                         ? "border-accent bg-accent"
                         : "border-line-strong bg-card group-hover:border-muted",
                 )}
             >
-                {/* Внутренний квадрат (индикатор) */}
-                <div
+                <Check
+                    size={14}
+                    strokeWidth={3.5}
+                    aria-hidden
                     className={cn(
-                        "h-2 w-2 rounded-[3px] bg-white",
-                        "transition-all duration-200 ease-out",
+                        "text-white transition-all duration-200 ease-out",
                         checked ? "scale-100 opacity-100" : "scale-0 opacity-0",
                     )}
                 />
@@ -68,6 +76,6 @@ export const AdminCheckbox = ({
                     {label}
                 </span>
             )}
-        </label>
+        </Tag>
     );
 };

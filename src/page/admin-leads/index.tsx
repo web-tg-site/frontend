@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { MailWarning, Search } from "lucide-react";
+import { Mail, MailWarning, Search } from "lucide-react";
 import {
     format,
     LEAD_STATUSES,
@@ -10,9 +10,11 @@ import {
     type Lead,
     type LeadStatus,
 } from "@/entities/crm";
+import { SUPERADMIN } from "@/entities/staff";
 import {
     ADMIN_PAGINATION_PAGE_SIZE,
     AdminBadge,
+    AdminButton,
     AdminHighlight,
     AdminInput,
     AdminPageHeader,
@@ -21,7 +23,9 @@ import {
     AdminTable,
 } from "@/shared/admin";
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination";
+import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { LeadPanel } from "./lead-panel";
+import { RecipientsDialog } from "./recipients-dialog";
 
 type Filter = LeadStatus | "all";
 
@@ -43,6 +47,8 @@ export const AdminLeads = () => {
     const [filter, setFilter] = useState<Filter>("all");
     const [term, setTerm] = useState("");
     const [page, setPage] = useState(1);
+    const [isRecipientsOpen, setRecipientsOpen] = useState(false);
+    const { data: profile } = useAdminProfile();
 
     const needle = term.trim().toLowerCase();
     const found = leads.filter(
@@ -71,7 +77,17 @@ export const AdminLeads = () => {
         <div>
             <AdminPageHeader
                 title="Заявки"
-                description="Всё, что клиенты отправили через форму на сайте. Письмо на почту приходит как раньше"
+                description="Всё, что клиенты отправили через форму на сайте"
+                actions={
+                    profile?.type === SUPERADMIN && (
+                        <AdminButton
+                            variant="secondary"
+                            onClick={() => setRecipientsOpen(true)}
+                        >
+                            <Mail size={16} /> Кому приходят письма
+                        </AdminButton>
+                    )
+                }
             />
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -177,6 +193,10 @@ export const AdminLeads = () => {
                 totalPages={totalPages}
                 onPageChange={setPage}
             />
+
+            {isRecipientsOpen && (
+                <RecipientsDialog onClose={() => setRecipientsOpen(false)} />
+            )}
 
             {opened && (
                 <LeadPanel
