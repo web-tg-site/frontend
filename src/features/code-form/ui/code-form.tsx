@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { sessionApi, type CodeChallenge } from "@/entities/admin-session";
 import {
     AdminButton,
@@ -8,6 +8,7 @@ import {
     AdminFormError,
     AdminInlineButton,
 } from "@/shared/admin";
+import { useCountdown } from "@/shared/lib/use-countdown";
 import { getErrorMessage } from "@/shared/utils";
 
 const CODE_LENGTH = 6;
@@ -31,13 +32,7 @@ export const CodeForm = ({
     const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
-    const [secondsLeft, setSecondsLeft] = useState(challenge.resendIn);
-
-    useEffect(() => {
-        if (secondsLeft <= 0) return;
-        const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
-        return () => clearTimeout(timer);
-    }, [secondsLeft]);
+    const [secondsLeft, startCountdown] = useCountdown(challenge.resendIn);
 
     const submit = async (value: string) => {
         if (pending) return;
@@ -62,7 +57,7 @@ export const CodeForm = ({
             const { resendIn } = await sessionApi.resendCode(
                 challenge.challengeId,
             );
-            setSecondsLeft(resendIn);
+            startCountdown(resendIn);
         } catch (e) {
             setError(getErrorMessage(e));
         }

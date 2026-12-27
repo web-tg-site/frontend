@@ -1,6 +1,6 @@
 "use client"
 
-import { SwayLogo, AdminFormError, AdminButton, AdminInput } from "@/shared/admin"
+import { SwayLogo, AdminFormError, AdminButton, AdminInlineButton, AdminInput } from "@/shared/admin"
 import { useState } from "react"
 import { useForm, SubmitHandler } from "react-hook-form"
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3"
@@ -9,12 +9,26 @@ import { GoogleRecaptchaProvider } from "@/shared/providers"
 import { LoginFormData } from "../types/login-form-data"
 import { sessionApi, type CodeChallenge } from "@/entities/admin-session"
 import { CodeForm } from "@/features/code-form"
+import { PasswordResetForm } from "@/features/password-reset"
 import { getErrorMessage } from "@/shared/utils"
 import { markStaff } from "../actions/auth.actions"
 
-const AdminAuthContent = () => {
+interface AdminAuthProps {
+    /** Открыть сразу «Забыли пароль?»: сюда ведут кнопки из писем. */
+    startWithReset?: boolean
+}
+
+const openAdmin = async () => {
+    // Метка нужна только счётчику: её сбой не должен мешать входу
+    await markStaff().catch(() => undefined)
+    // Полная загрузка: данные прошлого входа не остаются в памяти страницы
+    window.location.href = "/admin"
+}
+
+const AdminAuthContent = ({ startWithReset = false }: AdminAuthProps) => {
     const { executeRecaptcha } = useGoogleReCaptcha()
     const [challenge, setChallenge] = useState<CodeChallenge | null>(null)
+    const [isReset, setIsReset] = useState(startWithReset)
     const [serverError, setServerError] = useState<string | null>(null)
     
     const { 
@@ -61,16 +75,21 @@ const AdminAuthContent = () => {
 
                 <div>
                     <h1 className="text-[clamp(38px,5vw,64px)] leading-[0.95] font-semibold tracking-[-0.05em] text-ink">
-                        {challenge ? "Код из письма" : "Вход в систему"}
+                        {isReset ? "Новый пароль" : challenge ? "Код из письма" : "Вход в систему"}
                     </h1>
-                    {!challenge && (
+                    {!challenge && !isReset && (
                         <p className="mt-5 max-w-[430px] text-muted">
                             Управление SWAY Media. Доступ выдаёт администратор.
                         </p>
                     )}
                 </div>
 
-                {challenge ? (
+                {isReset ? (
+                    <PasswordResetForm
+                        onSuccess={openAdmin}
+                        onCancel={() => setIsReset(false)}
+                    />
+                ) : challenge ? (
                     <CodeForm
                         challenge={challenge}
                         submitText="Войти"
@@ -78,10 +97,7 @@ const AdminAuthContent = () => {
                         onCancel={() => setChallenge(null)}
                         onSubmit={async (data) => {
                             await sessionApi.verifyLogin(data)
-                            // Метка нужна только счётчику: её сбой не должен мешать входу
-                            await markStaff().catch(() => undefined)
-                            // Полная загрузка: данные прошлого входа не остаются в памяти страницы
-                            window.location.href = "/admin"
+                            await openAdmin()
                         }}
                     />
                 ) : (
@@ -131,6 +147,18 @@ const AdminAuthContent = () => {
                         Получить код
                     </AdminButton>
 
+                    <div className="mb-4 text-[13px] text-muted">
+                        <AdminInlineButton
+                            className="text-[13px]"
+                            onClick={() => {
+                                setServerError(null)
+                                setIsReset(true)
+                            }}
+                        >
+                            Забыли пароль?
+                        </AdminInlineButton>
+                    </div>
+
                     <p className="text-[11px] text-muted leading-tight">
                         This site is protected by reCAPTCHA and the Google{' '}
                         <a 
@@ -166,10 +194,10 @@ const AdminAuthContent = () => {
     )
 }
 
-export const AdminAuth = () => {
+export const AdminAuth = (props: AdminAuthProps) => {
     return (
         <GoogleRecaptchaProvider>
-            <AdminAuthContent />
+            <AdminAuthContent {...props} />
         </GoogleRecaptchaProvider>
     )
 }

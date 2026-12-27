@@ -16,6 +16,11 @@ export const sessionApi = {
     verifyConfirm: (data: CodeInput) => post("/confirm/verify", data),
     resendCode: (challengeId: string) =>
         post<CodeChallenge>("/code/resend", { challengeId }),
+    /** «Забыли пароль?»: ответ одинаковый, даже если такой почты нет. */
+    requestReset: (email: string) =>
+        post<CodeChallenge>("/password/reset", { email }),
+    resetPassword: (data: CodeInput & { email: string; newPassword: string }) =>
+        post("/password/reset/verify", data),
     logout: () => post("/logout"),
 };
 

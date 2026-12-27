@@ -47,7 +47,8 @@ export async function proxy(request: NextRequest) {
     const token = request.cookies.get('accessToken')?.value
 
     if (path === LOGIN_ROUTE) {
-        return token
+        // «Забыли пароль?» из письма открываем и тем, кто уже вошёл
+        return token && !request.nextUrl.searchParams.has('reset')
             ? NextResponse.redirect(new URL('/admin', origin))
             : withoutIndexing(NextResponse.next())
     }

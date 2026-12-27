@@ -5,8 +5,14 @@ export const metadata: Metadata = {
     title: 'Вход'
 }
 
-export default function AdminLogin() {
+interface AdminLoginProps {
+    searchParams: Promise<{ reset?: string }>
+}
+
+export default async function AdminLogin({ searchParams }: AdminLoginProps) {
+    const { reset } = await searchParams
+
     return (
-        <AdminAuth />
+        <AdminAuth startWithReset={reset !== undefined} />
     )
 }

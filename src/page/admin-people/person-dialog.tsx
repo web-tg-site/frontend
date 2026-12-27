@@ -47,7 +47,9 @@ export const PersonDialog = ({
     const [formError, setFormError] = useState<string | null>(null);
 
     const save = useStaffAction(staffApi.savePerson, {
-        success: person ? "Изменения сохранены" : "Сотрудник добавлен",
+        success: person
+            ? "Изменения сохранены"
+            : "Сотрудник добавлен, приглашение отправлено",
         onDone: onClose,
     });
 
@@ -78,7 +80,7 @@ export const PersonDialog = ({
         if (name.trim().length < 2) {
             return setFormError("Имя: минимум 2 символа");
         }
-        if ((!person || password) && password.length < MIN_PASSWORD) {
+        if (password && password.length < MIN_PASSWORD) {
             return setFormError(`Пароль: минимум ${MIN_PASSWORD} символов`);
         }
         setFormError(null);
@@ -164,7 +166,7 @@ export const PersonDialog = ({
                             hint={
                                 person
                                     ? "Оставьте пустым, чтобы не менять."
-                                    : `Минимум ${MIN_PASSWORD} символов. Человек сменит его в «Мой аккаунт».`
+                                    : "Можно не заполнять: человеку придёт приглашение, и он придумает пароль сам."
                             }
                         >
                             <AdminInput
