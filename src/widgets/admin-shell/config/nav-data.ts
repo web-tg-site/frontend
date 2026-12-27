@@ -12,7 +12,7 @@ import type { NavItem } from "../types";
 
 /** Основные разделы — верхнее меню-капсула. */
 export const ADMIN_PRIMARY_NAV: NavItem[] = [
-    { icon: LayoutDashboard, name: "Обзор", href: "/admin" },
+    { icon: LayoutDashboard, name: "Дашборд", href: "/admin" },
     { icon: Inbox, name: "Заявки", href: "/admin/leads", access: "leads" },
     { icon: Handshake, name: "Сделки", href: "/admin/deals", access: "deals" },
     {

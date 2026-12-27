@@ -1,10 +1,15 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { AdminOverview } from '@/page/admin-overview'
 
 export const metadata: Metadata = {
-    title: 'Обзор'
+    title: 'Дашборд'
 }
 
 export default function Page() {
-    return <AdminOverview />
+    return (
+        <Suspense>
+            <AdminOverview />
+        </Suspense>
+    )
 }

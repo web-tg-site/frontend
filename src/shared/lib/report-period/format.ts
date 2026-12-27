@@ -1,4 +1,8 @@
-import type { ReportPeriodKey, ReportPeriodState } from "./types";
+import type {
+    ReportPeriodKey,
+    ReportPeriodResponse,
+    ReportPeriodState,
+} from "./types";
 
 const MONTHS = [
     "Январь",
@@ -71,15 +75,31 @@ export const PREVIOUS_PERIOD_LABELS: Record<ReportPeriodKey, string> = {
     all: "",
 };
 
+/** RU: «к прошлому месяцу», а пока период идёт — «к 1–27 нояб.»: сравниваем те же дни. */
+export const formatPreviousPeriod = ({
+    key,
+    previousDays,
+}: ReportPeriodResponse): string => {
+    if (!previousDays) return PREVIOUS_PERIOD_LABELS[key];
+
+    const from = parseIso(previousDays.from);
+    const to = parseIso(previousDays.to);
+    const end = formatShortIso(previousDays.to, to.year);
+    if (from.month !== to.month) {
+        return `к ${formatShortIso(previousDays.from, to.year)} – ${end}`;
+    }
+    return from.day === to.day ? `к ${end}` : `к ${from.day}–${end}`;
+};
+
 /**
  * RU: Изменение к прошлому периоду: «+12,5 % к прошлому месяцу». null — нет базы.
  * EN: Formats a percent change.
  */
 export const formatChangePercent = (
     value: number | null,
-    key: ReportPeriodKey,
+    period: ReportPeriodResponse,
 ): string | null => {
-    if (key === "all") {
+    if (period.key === "all") {
         return null;
     }
 
@@ -92,7 +112,7 @@ export const formatChangePercent = (
         maximumFractionDigits: 1,
     }).format(value);
 
-    return `${sign}${number} % ${PREVIOUS_PERIOD_LABELS[key]}`;
+    return `${sign}${number} % ${formatPreviousPeriod(period)}`;
 };
 
 /**

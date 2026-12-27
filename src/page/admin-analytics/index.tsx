@@ -125,7 +125,6 @@ const Bars = ({
 };
 
 const Report = ({ data }: { data: SiteAnalytics }) => {
-    const key = data.period.key;
     const showMoney = data.sources.some((item) => item.received !== null);
 
     const counter = (
@@ -138,7 +137,7 @@ const Report = ({ data }: { data: SiteAnalytics }) => {
             value={format.count(value.count)}
             hint={
                 value.previousCount
-                    ? (formatChangePercent(value.changePercent, key) ??
+                    ? (formatChangePercent(value.changePercent, data.period) ??
                       fallback)
                     : fallback
             }

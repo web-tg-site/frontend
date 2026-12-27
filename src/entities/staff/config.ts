@@ -6,7 +6,7 @@ export const ACCESS_SECTIONS: { value: AdminAccess; label: string }[] = [
     { value: "leads", label: "Заявки" },
     { value: "deals", label: "Сделки: свои" },
     { value: "all_deals", label: "Сделки: все" },
-    { value: "finance", label: "Финансы, ставки и доли" },
+    { value: "finance", label: "Финансы и ставки" },
     { value: "analytics", label: "Аналитика сайта" },
     {
         value: "catalog",
@@ -40,7 +40,7 @@ export const ROLES: Record<
     },
     accountant: {
         label: "Бухгалтер",
-        hint: "Все сделки, оплаты, расходы, ставки и доли.",
+        hint: "Все сделки, оплаты, расходы и ставки.",
         access: ["deals", "all_deals", "finance"],
     },
     content: {

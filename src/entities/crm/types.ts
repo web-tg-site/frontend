@@ -26,12 +26,7 @@ export interface Lead {
 }
 
 export type DealStage =
-    | "draft"
-    | "waiting"
-    | "partial"
-    | "pay_channels"
-    | "done"
-    | "cancelled";
+    "draft" | "waiting" | "partial" | "pay_channels" | "done" | "cancelled";
 
 export type DealContract = "service" | "agency";
 
@@ -129,11 +124,6 @@ export interface FinanceSummary {
 export type TaxMode = "none" | "income" | "profit";
 export type ManagerBase = "payment" | "margin";
 
-export interface FounderShare {
-    name: string;
-    percent: number;
-}
-
 export interface FinanceRate {
     id: number;
     validFrom: string;
@@ -142,7 +132,6 @@ export interface FinanceRate {
     levyPercent: number;
     managerPercent: number;
     managerBase: ManagerBase;
-    shares: FounderShare[];
 }
 
 export interface FinanceExpense {
@@ -162,9 +151,7 @@ export interface FinanceOverview {
     previous: FinanceSummary | null;
     paidDeals: number;
     ratesMissing: boolean;
-    rate: FinanceRate | null;
     pending: { fromClients: number; clientsCount: number; toChannels: number };
-    founders: { name: string; inPeriod: number; paid: number; left: number }[];
     expenses: FinanceExpense[];
     payments: {
         id: number;
@@ -172,13 +159,6 @@ export interface FinanceOverview {
         client: string;
         amount: number;
         day: string;
-    }[];
-    payouts: {
-        id: number;
-        name: string;
-        amount: number;
-        day: string;
-        note: string | null;
     }[];
     categories: string[];
 }
@@ -214,7 +194,7 @@ export interface SiteAnalytics {
         visits: number;
         leads: number;
         deals: number;
-        /** null — выручку видят только основатели */
+        /** null — выручку видят только те, кому открыты финансы */
         received: number | null;
         top: { label: string; visits: number }[];
     }[];
@@ -228,20 +208,51 @@ export interface SiteAnalytics {
     devices: { device: string; visits: number; percent: number }[];
 }
 
+/** Выручка − расходы − налоги = чистая прибыль. */
+export interface FinanceTotals {
+    revenue: number;
+    /** Каналам, расходы сделок, общие расходы и бонусы менеджеров. */
+    expenses: number;
+    /** Налог и рекламный сбор. */
+    taxes: number;
+    net: number;
+}
+
+/** Клиенты, которые заплатили за период; fresh — заплатили впервые. */
+export interface ClientsCount {
+    total: number;
+    fresh: number;
+}
+
 /** Части, закрытые для сотрудника, приходят null. */
 export interface Overview {
+    period: ReportPeriodResponse;
     newLeads: number | null;
-    latestLeads: Pick<
-        Lead,
-        "id" | "name" | "telegram" | "status" | "sourceLabel" | "createdAt"
-    >[] | null;
+    latestLeads:
+        | Pick<
+              Lead,
+              | "id"
+              | "name"
+              | "telegram"
+              | "status"
+              | "sourceLabel"
+              | "createdAt"
+          >[]
+        | null;
     openDeals: number | null;
     latestDeals: Pick<Deal, "id" | "client" | "stage" | "total">[] | null;
     clientDebt: number | null;
-    week: { visitors: number; visits: number } | null;
+    leads: PeriodCount | null;
+    site: Pick<SiteAnalytics, "visitors" | "conversion"> | null;
     channels: number;
     selections: number;
-    money: { net: number; received: number; ratesMissing: boolean } | null;
+    finance: {
+        totals: FinanceTotals;
+        previous: FinanceTotals | null;
+        clients: ClientsCount;
+        previousClients: ClientsCount | null;
+        ratesMissing: boolean;
+    } | null;
 }
 
 /** Кому приходят письма о новых заявках. */

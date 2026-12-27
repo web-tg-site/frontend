@@ -28,4 +28,6 @@ export interface ReportPeriodResponse {
     fromDate: string | null;
     toDate: string | null;
     hasPrevious: boolean;
+    /** RU: Пока период идёт, сравниваем с этими днями прошлого; иначе null. */
+    previousDays: { from: string; to: string } | null;
 }

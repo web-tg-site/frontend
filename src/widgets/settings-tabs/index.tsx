@@ -21,7 +21,7 @@ const TABS: {
     },
     {
         href: "/admin/finance/settings",
-        label: "Ставки и доли",
+        label: "Ставки",
         isOpen: ({ access }) => access.includes("finance"),
     },
 ];

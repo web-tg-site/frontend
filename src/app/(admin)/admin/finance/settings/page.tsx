@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { FinanceSettings } from '@/page/admin-finance/finance-settings'
 
 export const metadata: Metadata = {
-    title: 'Ставки и доли'
+    title: 'Ставки'
 }
 
 export default function Page() {

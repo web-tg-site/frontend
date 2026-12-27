@@ -29,10 +29,11 @@ const CRM_KEY = "crm";
 const get = async <T>(url: string, params?: object) =>
     (await $apiAdmin.get<T>(url, { params })).data;
 
-export const useOverview = () =>
+export const useOverview = (period: ReportPeriodState) =>
     useQuery({
-        queryKey: [CRM_KEY, "overview"],
-        queryFn: () => get<Overview>("/overview"),
+        queryKey: [CRM_KEY, "overview", period],
+        queryFn: () => get<Overview>("/overview", toReportPeriodParams(period)),
+        placeholderData: keepPreviousData,
         staleTime: 0,
     });
 
@@ -202,14 +203,6 @@ export const crmApi = {
             data,
         ),
     deleteExpense: (id: number) => send("delete", `/finance/expenses/${id}`),
-    addFounderPayout: (data: {
-        name: string;
-        amount: number;
-        paidAt: string;
-        note?: string;
-    }) => send("post", "/finance/payouts", data),
-    deleteFounderPayout: (id: number) =>
-        send("delete", `/finance/payouts/${id}`),
     saveRate: (
         data: Omit<FinanceRate, "id" | "validFrom"> & { month: string },
     ) => send("put", "/finance/rates", data),

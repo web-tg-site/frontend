@@ -5,7 +5,7 @@ import { AdminField, AdminInput, AdminModal } from "@/shared/admin";
 import { todayMskIso } from "@/shared/lib/report-period";
 import { parseRubles } from "@/shared/utils";
 
-/** Панель «сумма, дата, комментарий»: оплата клиента, возврат, выплата основателю. */
+/** Панель «сумма, дата, комментарий»: оплата клиента, возврат. */
 export const MoneyModal = ({
     title,
     hint,

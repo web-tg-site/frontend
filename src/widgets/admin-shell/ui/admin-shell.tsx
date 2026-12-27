@@ -46,7 +46,7 @@ export const AdminShell = ({ children }: { children: React.ReactNode }) => {
                 <header className="sticky top-0 z-40 col-span-full grid grid-cols-[1fr_auto_1fr] items-center gap-5 bg-background/80 px-6 py-3.5 backdrop-blur-[18px] backdrop-saturate-[1.4] max-[1180px]:grid-cols-[auto_minmax(0,1fr)_auto] max-md:grid-cols-[1fr_auto] max-md:gap-3 max-md:px-3.5">
                     <Link
                         href="/admin"
-                        aria-label="SWAY Media: обзор"
+                        aria-label="SWAY Media: дашборд"
                         className="justify-self-start pl-1.5 text-ink transition-opacity hover:opacity-80"
                     >
                         <SwayLogo className="h-7" />
