@@ -1,21 +1,21 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import type { AdminAccess, AdminResponse } from '@/shared/types'
 import { CRM_HOST, IS_ADMIN_MOVED_TO_CRM, SITE_URL } from '@/shared/config/hosts'
 
 const LOGIN_ROUTE = '/admin/auth'
 
-// Разделы, закрытые для менеджеров (роль moderator)
-const CLOSED_FOR_MODERATOR = [
-    '/admin/category',
-    '/admin/channels',
-    '/admin/hero',
-    '/admin/map',
-    '/admin/roles',
-    '/admin/analytics'
+// Какой доступ нужен разделу. Просмотр каталога открыт всем сотрудникам
+const SECTION_ACCESS: { access: AdminAccess; paths: string[] }[] = [
+    { access: 'leads', paths: ['/admin/leads'] },
+    { access: 'deals', paths: ['/admin/deals'] },
+    { access: 'finance', paths: ['/admin/finance'] },
+    { access: 'analytics', paths: ['/admin/analytics'] },
+    { access: 'catalog', paths: ['/admin/category', '/admin/channels', '/admin/hero', '/admin/map'] },
+    { access: 'selections', paths: ['/admin/personal-selection'] }
 ]
 
-// Разделы только для основателей
-const FOUNDER_ONLY = ['/admin/finance']
+const SUPERADMIN_ONLY = ['/admin/roles']
 
 const isInside = (path: string, sections: string[]) =>
     sections.some((section) => path === section || path.startsWith(`${section}/`))
@@ -61,7 +61,7 @@ export async function proxy(request: NextRequest) {
     if (!token) return toLogin()
 
     const apiHost = (process.env.NEXT_PUBLIC_API_HOST || 'http://localhost:3000').replace(/\/$/, '')
-    let role: string | undefined
+    let profile: AdminResponse
 
     try {
         const response = await fetch(`${apiHost}/admin/profile`, {
@@ -71,17 +71,16 @@ export async function proxy(request: NextRequest) {
         // Сбой сервера — не повод разлогинивать: страница покажет ошибку сама
         if (response.status >= 500) return withoutIndexing(NextResponse.next())
         if (!response.ok) return toLogin()
-        role = (await response.json()).type
+        profile = await response.json()
     } catch {
         return withoutIndexing(NextResponse.next())
     }
 
-    if (role !== 'admin' && role !== 'moderator' && role !== 'founder') return toLogin()
+    const isClosed =
+        SECTION_ACCESS.some(({ access, paths }) => isInside(path, paths) && !profile.access.includes(access)) ||
+        (profile.type !== 'founder' && isInside(path, SUPERADMIN_ONLY))
 
-    if (
-        (role === 'moderator' && isInside(path, CLOSED_FOR_MODERATOR)) ||
-        (role !== 'founder' && isInside(path, FOUNDER_ONLY))
-    ) {
+    if (isClosed) {
         return NextResponse.redirect(new URL('/admin', origin))
     }
 

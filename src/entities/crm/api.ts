@@ -35,10 +35,11 @@ export const useOverview = () =>
         staleTime: 0,
     });
 
-export const useLeads = () =>
+export const useLeads = (enabled = true) =>
     useQuery({
         queryKey: [CRM_KEY, "leads"],
         queryFn: () => get<Lead[]>("/leads"),
+        enabled,
         staleTime: 0,
     });
 
@@ -189,6 +190,4 @@ export const crmApi = {
     ) => send("put", "/finance/rates", data),
     deleteRate: (id: number) => send("delete", `/finance/rates/${id}`),
 
-    changePassword: (data: { password: string; newPassword: string }) =>
-        send("put", "/password", data),
 };

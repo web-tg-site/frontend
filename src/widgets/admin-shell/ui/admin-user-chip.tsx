@@ -10,6 +10,7 @@ import type { AdminUserChipProps } from "../types";
 export const AdminUserChip = ({
     name,
     email,
+    photo,
     loading,
 }: AdminUserChipProps) => {
     if (loading) {
@@ -28,6 +29,7 @@ export const AdminUserChip = ({
             className="flex items-center gap-2.5 rounded-full bg-card py-[5px] pr-4 pl-[5px] shadow-card transition duration-200 hover:shadow-press max-[1180px]:pr-[5px]"
         >
             <AdminAvatar
+                photoUrl={photo}
                 name={name}
                 email={email}
                 size={32}

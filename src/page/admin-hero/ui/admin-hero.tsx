@@ -2,7 +2,6 @@
 
 import { AdminButton, AdminPageHeader, AdminInput } from "@/shared/admin"
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
 import { Plus, Search } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -13,12 +12,12 @@ import { deleteHero } from "../api/delete-hero"
 import { CatalogTabs } from "@/widgets/catalog-tabs"
 import { useToast } from "@/shared/lib/toast"
 import { getErrorMessage } from "@/shared/utils"
+import { HeroForm } from "@/features/hero-form"
 import { AdminHeroTable } from "./admin-hero-table"
 import { HeroChannelViewDto } from "../types/admin-hero" // Импортируем DTO
 import { reorderHero } from "../api/reorder-hero"
 
 export const AdminHero = () => {
-    const router = useRouter();
     const queryClient = useQueryClient();
     const { confirm } = useConfirm();
     const toast = useToast();
@@ -29,6 +28,7 @@ export const AdminHero = () => {
     // --- LOCAL STATE ---
     // Строгая типизация через DTO
     const [localItems, setLocalItems] = useState<HeroChannelViewDto[]>([]);
+    const [editedId, setEditedId] = useState<number | 'new' | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
 
     // Синхронизация с сервером
@@ -82,7 +82,7 @@ export const AdminHero = () => {
                 title="Каталог"
                 description="Каналы на первом экране сайта. Порядок меняется перетаскиванием"
                 actions={
-                    <AdminButton onClick={() => router.push('/admin/hero/create')}>
+                    <AdminButton onClick={() => setEditedId('new')}>
                         <Plus size={16} /> Добавить канал
                     </AdminButton>
                 }
@@ -104,9 +104,12 @@ export const AdminHero = () => {
                 isLoading={isLoading}
                 searchTerm={searchTerm}
                 onDelete={handleDelete}
-                onEdit={(id) => router.push(`/admin/hero/edit/${id}`)}
+                onEdit={(id) => setEditedId(Number(id))}
                 onReorder={handleReorder}
             />
+            {editedId && (
+                <HeroForm id={editedId === 'new' ? undefined : editedId} onClose={() => setEditedId(null)} />
+            )}
         </div>
     )
 }

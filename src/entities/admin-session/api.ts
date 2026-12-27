@@ -29,12 +29,11 @@ export const useSessions = () =>
         staleTime: 0,
     });
 
-export const useLoginEvents = (enabled: boolean) =>
+export const useLoginEvents = () =>
     useQuery({
         queryKey: ["admin-login-events"],
         queryFn: async () =>
             (await $apiAdmin.get<LoginEvent[]>("/login-events")).data,
-        enabled,
         staleTime: 0,
     });
 

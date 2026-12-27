@@ -1,31 +1,31 @@
 "use client";
 
-import { useCloseSession, useSessions } from "@/entities/admin-session";
+import { useCloseSession, type AdminSession } from "@/entities/admin-session";
 import { format } from "@/entities/crm";
-import { AdminBadge, AdminButton, AdminSectionCard } from "@/shared/admin";
+import { AdminBadge, AdminButton, AdminModal } from "@/shared/admin";
 
 /** Где сейчас открыт мой аккаунт. */
-export const AccountSessions = () => {
-    const { data: sessions = [], isLoading } = useSessions();
+export const AccountSessionsPanel = ({
+    sessions,
+    onClose,
+}: {
+    sessions: AdminSession[];
+    onClose: () => void;
+}) => {
     const close = useCloseSession();
 
     return (
-        <AdminSectionCard
+        <AdminModal
+            isOpen
             title="Где вы вошли"
-            description="Вход сам закрывается через 12 часов. Незнакомое устройство закройте сразу и смените пароль."
-            actions={
-                sessions.length > 1 && (
-                    <AdminButton
-                        variant="secondary"
-                        disabled={close.isPending}
-                        onClick={() => close.mutate(undefined)}
-                    >
-                        Закрыть остальные
-                    </AdminButton>
-                )
-            }
+            showConfirmButton={false}
+            onConfirm={onClose}
+            onClose={onClose}
         >
-            {isLoading && <p className="text-[15px] text-muted">Загружаем…</p>}
+            <p className="text-[15px] text-muted">
+                Вход сам закрывается через 12 часов. Незнакомое устройство
+                закройте сразу и смените пароль.
+            </p>
             <ul>
                 {sessions.map((session) => (
                     <li
@@ -53,6 +53,16 @@ export const AccountSessions = () => {
                     </li>
                 ))}
             </ul>
-        </AdminSectionCard>
+            {sessions.length > 1 && (
+                <AdminButton
+                    variant="secondary"
+                    className="justify-self-start"
+                    disabled={close.isPending}
+                    onClick={() => close.mutate(undefined)}
+                >
+                    Закрыть остальные
+                </AdminButton>
+            )}
+        </AdminModal>
     );
 };

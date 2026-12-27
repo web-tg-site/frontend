@@ -1,23 +1,19 @@
 'use client'
 
-import { AdminPageTitle, AdminButton, AdminFormCard, AdminInput, AdminCheckbox, AdminSelect } from "@/shared/admin"
+import { AdminCheckbox, AdminInput, AdminModal, AdminSelect } from "@/shared/admin"
 import { useState, useEffect, useMemo } from "react"
-import { useRouter } from "next/navigation"
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
 import { useQueryClient } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
-
-// UI
-
-// API
+import { getErrorMessage } from "@/shared/utils"
 import { createHero } from "../api/create-hero"
 import { updateHero } from "../api/update-hero"
 import { getHero } from "../api/get-hero"
 import { useAdminChannels } from "@/page/admin-channels/api/use-admin-channels"
 
 interface HeroFormProps {
-    type?: 'create' | 'edit';
-    id?: string;
+    /** Какую запись правим; без него создаём новую. */
+    id?: number;
+    onClose: () => void;
 }
 
 interface HeroFormInputs {
@@ -28,11 +24,7 @@ interface HeroFormInputs {
     isVerified: boolean;
 }
 
-export const HeroForm = ({
-    type = 'create',
-    id
-}: HeroFormProps) => {
-    const router = useRouter();
+export const HeroForm = ({ id, onClose }: HeroFormProps) => {
     const queryClient = useQueryClient();
 
     // 1. Загружаем список всех каналов для селекта
@@ -48,15 +40,14 @@ export const HeroForm = ({
         }));
     }, [channelsData]);
 
-    const [isLoading, setIsLoading] = useState(false);
-    const [isFetching, setIsFetching] = useState(type === 'edit');
+    const [isFetching, setIsFetching] = useState(Boolean(id));
 
     const { 
         control, 
         handleSubmit, 
         setError, 
         reset,
-        formState: { errors } 
+        formState: { errors, isSubmitting }
     } = useForm<HeroFormInputs>({
         defaultValues: {
             channelId: '',
@@ -68,113 +59,40 @@ export const HeroForm = ({
         mode: 'onChange'
     });
 
-    // --- ЗАГРУЗКА ДАННЫХ (для редактирования) ---
     useEffect(() => {
-        const loadData = async () => {
-            if (type === 'edit' && id) {
-                try {
-                    setIsFetching(true);
-                    const data = await getHero(id);
-                    
-                    reset({
-                        channelId: data.channelId, // ID канала
-                        message: data.message,
-                        time: data.time,
-                        isPinned: data.isPinned,
-                        isVerified: data.isVerified
-                    });
-                } catch (e) {
-                    console.error(e);
-                    router.push('/admin/hero');
-                } finally {
-                    setIsFetching(false);
-                }
-            }
-        };
-        loadData();
-    }, [type, id, reset, router]);
+        if (!id) return;
+        getHero(String(id))
+            .then(({ channelId, message, time, isPinned, isVerified }) =>
+                reset({ channelId, message, time, isPinned, isVerified }))
+            .catch((error) => setError("root", { message: getErrorMessage(error) ?? undefined }))
+            .finally(() => setIsFetching(false));
+    }, [id, reset, setError]);
 
-
-    // --- ОТПРАВКА ---
     const onSubmit: SubmitHandler<HeroFormInputs> = async (data) => {
+        const payload = { ...data, channelId: Number(data.channelId) };
         try {
-            setIsLoading(true);
-
-            const payload = {
-                channelId: Number(data.channelId),
-                message: data.message,
-                time: data.time,
-                isPinned: data.isPinned,
-                isVerified: data.isVerified
-            };
-
-            if (type === 'create') {
-                await createHero(payload);
-            } else {
-                if (!id) return;
-                await updateHero(Number(id), payload);
-            }
-
-            // Обновляем таблицу
+            await (id ? updateHero(id, payload) : createHero(payload));
             queryClient.invalidateQueries({ queryKey: ['Admin Hero Table'] });
-            router.push('/admin/hero');
-
+            onClose();
         } catch (error) {
-            console.error(error);
-            if (isAxiosError(error) && error.response) {
-                const msg = error.response.data.message || "Ошибка сохранения";
-                setError("root", { type: "server", message: Array.isArray(msg) ? msg.join(', ') : msg });
-            } else {
-                setError("root", { type: "server", message: "Неизвестная ошибка" });
-            }
-        } finally {
-            setIsLoading(false);
+            setError("root", { type: "server", message: getErrorMessage(error) ?? undefined });
         }
     };
 
-    if (isFetching) {
-        return <div className="text-ink text-center py-10">Загрузка данных...</div>;
-    }
+    const submit = handleSubmit(onSubmit);
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <AdminPageTitle 
-                    title={type === 'create' ? "Добавить на первый экран" : "Изменить запись первого экрана"} 
-                    className="mb-0" 
-                />
-
-                <div className="flex items-center gap-4">
-                    {errors.root && (
-                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium">
-                            {errors.root.message}
-                        </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                        <AdminButton 
-                            variant="secondary" 
-                            className="min-w-[150px] " 
-                            type="button"
-                            onClick={() => router.back()}
-                            disabled={isLoading}
-                        >
-                            Отмена
-                        </AdminButton>
-                        <AdminButton 
-                            className="min-w-[150px] " 
-                            type="submit"
-                            loading={isLoading}
-                            disabled={isLoading}
-                        >
-                            {type === 'create' ? "Создать" : "Сохранить"}
-                        </AdminButton>
-                    </div>
-                </div>
-            </div>
-
-            <AdminFormCard>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <AdminModal
+            isOpen
+            title={id ? "Запись первого экрана" : "Добавить на первый экран"}
+            error={errors.root?.message}
+            loading={isSubmitting || isFetching}
+            confirmText={id ? "Сохранить" : "Создать"}
+            onConfirm={submit}
+            onClose={onClose}
+        >
+            <form onSubmit={submit}>
+                <div className="grid gap-4">
                     
                     {/* ВЫБОР КАНАЛА */}
                     <Controller
@@ -208,8 +126,8 @@ export const HeroForm = ({
                         )}
                     />
 
-                    {/* СООБЩЕНИЕ (на всю ширину) */}
-                    <div className="md:col-span-2">
+                    {/* СООБЩЕНИЕ */}
+                    <div>
                         <Controller
                             control={control}
                             name="message"
@@ -225,7 +143,7 @@ export const HeroForm = ({
                     </div>
 
                     {/* ЧЕКБОКСЫ */}
-                    <div className="md:col-span-2 flex items-center gap-6 mt-2">
+                    <div className="mt-2 grid gap-4">
                         <Controller
                             control={control}
                             name="isPinned"
@@ -252,7 +170,8 @@ export const HeroForm = ({
                     </div>
 
                 </div>
-            </AdminFormCard>
-        </form>
+                <button type="submit" hidden />
+            </form>
+        </AdminModal>
     )
 }

@@ -26,7 +26,12 @@ export const AdminShell = ({ children }: { children: React.ReactNode }) => {
 
     const { primary, rail } = useMemo(() => {
         const visible = (items: NavItem[]) =>
-            items.filter((item) => profile && item.roles.includes(profile.type));
+            items.filter(
+                ({ access, hiddenFor }) =>
+                    profile &&
+                    (!access || profile.access.includes(access)) &&
+                    !(hiddenFor && profile.access.includes(hiddenFor)),
+            );
 
         return {
             primary: visible(ADMIN_PRIMARY_NAV),
@@ -59,6 +64,7 @@ export const AdminShell = ({ children }: { children: React.ReactNode }) => {
                         <AdminUserChip
                             name={profile?.name}
                             email={profile?.email}
+                            photo={profile?.photo}
                             loading={isLoading}
                         />
                     </div>

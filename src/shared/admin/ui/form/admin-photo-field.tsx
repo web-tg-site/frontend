@@ -4,9 +4,18 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { AdminAvatar } from "../admin-avatar";
 
-/** RU: Ограничения те же, что на бэке: jpeg/png/webp до 2 МБ. */
 export const ADMIN_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
-export const ADMIN_PHOTO_MAX_SIZE = 2 * 1024 * 1024;
+const MAX_SIZE_MB = 15;
+
+/** Почему файл не подойдёт; null — подойдёт. Перед отправкой фото уменьшается. */
+export const getPhotoError = (file: File): string | null => {
+    if (!ADMIN_PHOTO_ACCEPT.split(",").includes(file.type)) {
+        return "Подойдёт JPG, PNG или WEBP";
+    }
+    return file.size > MAX_SIZE_MB * 1024 * 1024
+        ? `Фото не больше ${MAX_SIZE_MB} МБ`
+        : null;
+};
 
 /**
  * RU: Значение поля фото: undefined — не менять, File — новое фото, null — убрать.
@@ -58,14 +67,8 @@ export const AdminPhotoField = ({
         event.target.value = "";
         if (!file) return;
 
-        if (!ADMIN_PHOTO_ACCEPT.split(",").includes(file.type)) {
-            setError("Подойдёт JPG, PNG или WEBP");
-            return;
-        }
-        if (file.size > ADMIN_PHOTO_MAX_SIZE) {
-            setError("Фото — не больше 2 МБ");
-            return;
-        }
+        const problem = getPhotoError(file);
+        if (problem) return setError(problem);
 
         setError(null);
         onChange(file);
@@ -110,7 +113,7 @@ export const AdminPhotoField = ({
                     {error ? (
                         <span className="font-medium text-danger">{error}</span>
                     ) : (
-                        "JPG, PNG или WEBP, до 2 МБ"
+                        `JPG, PNG или WEBP, до ${MAX_SIZE_MB} МБ`
                     )}
                 </small>
                 <input

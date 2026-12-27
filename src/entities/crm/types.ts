@@ -228,18 +228,18 @@ export interface SiteAnalytics {
     devices: { device: string; visits: number; percent: number }[];
 }
 
+/** Части, закрытые для сотрудника, приходят null. */
 export interface Overview {
-    newLeads: number;
+    newLeads: number | null;
     latestLeads: Pick<
         Lead,
         "id" | "name" | "telegram" | "status" | "sourceLabel" | "createdAt"
-    >[];
-    openDeals: number;
-    latestDeals: Pick<Deal, "id" | "client" | "stage" | "total">[];
-    clientDebt: number;
-    week: { visitors: number; visits: number };
+    >[] | null;
+    openDeals: number | null;
+    latestDeals: Pick<Deal, "id" | "client" | "stage" | "total">[] | null;
+    clientDebt: number | null;
+    week: { visitors: number; visits: number } | null;
     channels: number;
     selections: number;
-    /** null — прибыль видят только основатели */
     money: { net: number; received: number; ratesMissing: boolean } | null;
 }

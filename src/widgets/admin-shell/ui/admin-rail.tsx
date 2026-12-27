@@ -59,7 +59,9 @@ export const AdminRail = ({ items, pathname, loading }: AdminNavProps) => {
                 )
             )}
 
-            <div className={`${RAIL_GROUP_CLASS} mt-auto max-md:mt-0 max-md:ml-auto`}>
+            <div
+                className={`${RAIL_GROUP_CLASS} mt-auto max-md:mt-0 max-md:ml-auto`}
+            >
                 <AdminRailButton
                     label="Выйти"
                     icon={LogOut}

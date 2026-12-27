@@ -69,7 +69,7 @@ export const DealPage = ({ id }: { id: number }) => {
     if (isLoading) return <AdminLoading title="Открываем сделку..." />;
     if (!deal) return <DealNotFound />;
 
-    const isFounder = profile?.type === "founder";
+    const canFinance = profile?.access.includes("finance") ?? false;
     const stage = DEAL_STAGES[deal.stage];
     const hasMoney =
         deal.payments.length > 0 ||
@@ -403,12 +403,12 @@ export const DealPage = ({ id }: { id: number }) => {
                 </AdminSectionCard>
             </div>
 
-            {(isFounder || deal.expenses.length > 0) && (
+            {(canFinance || deal.expenses.length > 0) && (
                 <AdminSectionCard
                     title="Другие расходы сделки"
                     description="Креативы, подрядчики и всё, что относится только к этому клиенту"
                     actions={
-                        isFounder && (
+                        canFinance && (
                             <AdminButton
                                 variant="secondary"
                                 onClick={() => openPanel("expense")}
@@ -437,7 +437,7 @@ export const DealPage = ({ id }: { id: number }) => {
                             <b className="font-semibold">
                                 {format.rub(item.amount)}
                             </b>
-                            {isFounder && (
+                            {canFinance && (
                                 <AdminIconButton
                                     label="Удалить расход"
                                     tone="danger"

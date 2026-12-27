@@ -1,13 +1,15 @@
 import type { LucideIcon } from "lucide-react";
-import type { AdminRole } from "@/shared/types";
+import type { AdminAccess } from "@/shared/types";
 
 /** Пункт навигации админки: верхнее меню или боковая панель. */
 export interface NavItem {
     icon: LucideIcon;
     name: string;
     href: string;
-    /** Кому виден пункт. */
-    roles: AdminRole[];
+    /** Какой доступ нужен; без него пункт виден всем. */
+    access?: AdminAccess;
+    /** У кого есть этот доступ, тем пункт не нужен. */
+    hiddenFor?: AdminAccess;
     /** Другие разделы, при которых пункт тоже активен. */
     additionalHrefs?: string[];
     /** Вложенные страницы, которые относятся к другому пункту. */

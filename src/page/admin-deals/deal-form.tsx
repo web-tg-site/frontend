@@ -247,8 +247,8 @@ export const DealForm = ({
 }) => {
     const router = useRouter();
     const { data: profile } = useAdminProfile();
-    const isFounder = profile?.type === "founder";
-    const managers = useManagers(isFounder);
+    const seesAllDeals = profile?.access.includes("all_deals") ?? false;
+    const managers = useManagers(seesAllDeals);
     const [draft, setDraft] = useState(initial);
     const [showErrors, setShowErrors] = useState(false);
 
@@ -306,7 +306,7 @@ export const DealForm = ({
             levyApplies: draft.levyApplies,
             amount: customAmount,
             note: draft.note,
-            ...(isFounder && { managerId: draft.managerId }),
+            ...(seesAllDeals && { managerId: draft.managerId }),
             ...(!id && { leadId, selectionId }),
             placements: draft.placements.map((item) => ({
                 id: item.id,
@@ -370,7 +370,7 @@ export const DealForm = ({
                             }
                         />
                     </AdminField>
-                    {isFounder && (
+                    {seesAllDeals && (
                         <AdminField label="Менеджер" as="div">
                             <AdminSelect
                                 placeholder="Не назначен"

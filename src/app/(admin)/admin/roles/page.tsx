@@ -1,4 +1,4 @@
-import { AdminRoles } from '@/page/admin-roles'
+import { AdminPeople } from '@/page/admin-people'
 import { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -7,6 +7,6 @@ export const metadata: Metadata = {
 
 export default function page() {
     return (
-        <AdminRoles />
+        <AdminPeople />
     )
 }

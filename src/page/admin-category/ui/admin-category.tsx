@@ -3,7 +3,6 @@
 import { AdminPageHeader, AdminButton, AdminInput, AdminPagination, ADMIN_PAGINATION_PAGE_SIZE } from "@/shared/admin"
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Search } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query" // 👈 Для обновления данных
 
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
@@ -12,6 +11,7 @@ import { useAdminCategoriesTable } from "../api/use-admin-categories-table"
 import { CatalogTabs } from "@/widgets/catalog-tabs"
 import { useToast } from "@/shared/lib/toast"
 import { getErrorMessage } from "@/shared/utils"
+import { CategoryForm } from "@/features/category-form"
 import { AdminCategoriesTable } from "./admin-categories-table"
 import { deleteCategory } from "../api/delete-category"
 import { useConfirm } from "@/shared/lib/confirm-dialog"
@@ -21,7 +21,6 @@ export const AdminCategory = ({
 }: {
     type?: 'admin' | 'moderation'
 }) => {
-    const router = useRouter();
     const queryClient = useQueryClient();
     const { confirm } = useConfirm();
     const toast = useToast();
@@ -29,6 +28,8 @@ export const AdminCategory = ({
     // 1. Получаем данные
     const { data: categoryData, isLoading: categoryLoading } = useAdminCategoriesTable()
     
+    const [editedId, setEditedId] = useState<number | 'new' | null>(null)
+
     // 2. Состояние поиска и страницы
     const [searchTerm, setSearchTerm] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
@@ -54,7 +55,7 @@ export const AdminCategory = ({
 
     // 5. Обработчики действий
     const handleEdit = (id: number | string) => {
-        router.push(`/admin/category/edit/${id}`);
+        setEditedId(Number(id));
     }
 
     const handleDelete = (id: number | string) => {
@@ -80,7 +81,7 @@ export const AdminCategory = ({
                 title="Каталог"
                 description="Категории каналов: название, иконка и цвет"
                 actions={type === 'admin' && (
-                    <AdminButton onClick={() => router.push('/admin/category/create')}>
+                    <AdminButton onClick={() => setEditedId('new')}>
                         <Plus size={16} /> Добавить категорию
                     </AdminButton>
                 )}
@@ -105,6 +106,9 @@ export const AdminCategory = ({
                 onDelete={handleDelete}
                 withActions={type === 'admin'}
             />
+            {editedId && (
+                <CategoryForm id={editedId === 'new' ? undefined : editedId} onClose={() => setEditedId(null)} />
+            )}
             <AdminPagination
                 currentPage={currentPage}
                 totalPages={totalPages}

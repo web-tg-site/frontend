@@ -1,14 +1,10 @@
 'use client'
 
-import { AdminButton, AdminPageTitle, AdminFormCard, AdminFormGroup, AdminInput, AdminSelect, AdminColorPicker } from "@/shared/admin"
-import { useEffect, useState } from "react" // ✅ Добавили useState
+import { AdminColorPicker, AdminFormGroup, AdminInput, AdminModal, AdminSelect } from "@/shared/admin"
+import { useEffect, useState } from "react"
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
-import { useRouter } from "next/navigation"
-import { isAxiosError } from "axios"
+import { getErrorMessage } from "@/shared/utils"
 
-// UI Components
-
-// Utils
 import { getBigIconList } from "../config/icon-list"
 import { createCategory } from "../api/create-category"
 import { updateCategory } from "../api/update-category"
@@ -22,24 +18,23 @@ interface CategoryFormData {
 }
 
 interface CategoryFormProps {
-    type?: "create" | "edit";
+    /** Какую категорию правим; без него создаём новую. */
     id?: number;
+    onClose: () => void;
 }
 
-export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
-    const router = useRouter()
-    const queryClinet = useQueryClient();
+export const CategoryForm = ({ id, onClose }: CategoryFormProps) => {
+    const queryClient = useQueryClient();
     const iconOptions = getBigIconList()
     
-    // ✅ Состояние загрузки данных (только для режима редактирования)
-    const [isFetching, setIsFetching] = useState(type === 'edit');
+    const [isFetching, setIsFetching] = useState(Boolean(id));
 
     const { 
         control, 
         handleSubmit, 
         setError, 
         clearErrors,
-        reset, // ✅ Достаем reset для заполнения формы
+        reset,
         formState: { errors, isSubmitting } 
     } = useForm<CategoryFormData>({
         defaultValues: {
@@ -50,120 +45,40 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
         mode: "onChange"
     })
 
-    // ✅ ЭФФЕКТ ЗАГРУЗКИ ДАННЫХ
     useEffect(() => {
-        const loadCategoryData = async () => {
-            if (type === 'edit' && id) {
-                try {
-                    setIsFetching(true);
-                    const data = await getCategory(id);
-                    
-                    // Заполняем форму пришедшими данными
-                    reset({
-                        name: data.name,
-                        icon: data.icon,
-                        color: data.color
-                    });
-                } catch (error) {
-                    console.error("Не удалось загрузить категорию:", error);
-                    alert("Ошибка загрузки данных категории");
-                    router.push('/admin/category'); // Возвращаем назад при ошибке
-                } finally {
-                    setIsFetching(false);
-                }
-            }
-        };
-
-        loadCategoryData();
-    }, [type, id, reset, router]);
+        if (!id) return
+        getCategory(id)
+            .then(({ name, icon, color }) => reset({ name, icon, color }))
+            .catch((error) => setError("root", { message: getErrorMessage(error) ?? undefined }))
+            .finally(() => setIsFetching(false))
+    }, [id, reset, setError])
 
     const onSubmit: SubmitHandler<CategoryFormData> = async (data) => {
         try {
-            clearErrors("root");
-            
-            if (type === 'create') {
-                await createCategory(data);
-            } else {
-                if (!id) throw new Error("ID не найден");
-                await updateCategory(id, data);
-            }
-
-            queryClinet.invalidateQueries({ queryKey: ['Admin Categories Table'] })
-            queryClinet.invalidateQueries({ queryKey: ['Admin category'] })
-            router.push('/admin/category'); 
-            
+            clearErrors("root")
+            await (id ? updateCategory(id, data) : createCategory(data))
+            queryClient.invalidateQueries({ queryKey: ['Admin Categories Table'] })
+            queryClient.invalidateQueries({ queryKey: ['Admin category'] })
+            onClose()
         } catch (error) {
-            console.error("Ошибка при сохранении:", error);
-
-            if (isAxiosError(error) && error.response) {
-                const responseData = error.response.data;
-                const messages = responseData.message;
-
-                const errorMessage = Array.isArray(messages) 
-                    ? messages.join(', ') 
-                    : messages || "Ошибка сервера";
-
-                setError("root", {
-                    type: "server",
-                    message: errorMessage
-                });
-            } else {
-                setError("root", {
-                    type: "server",
-                    message: "Произошла неизвестная ошибка"
-                });
-            }
+            setError("root", { type: "server", message: getErrorMessage(error) ?? undefined })
         }
     }
 
-    // ✅ Показываем лоадер, пока данные не подгрузились
-    if (isFetching) {
-        return (
-            <div className="w-full h-[300px] flex items-center justify-center text-muted animate-pulse">
-                Загрузка данных категории...
-            </div>
-        );
-    }
+    const submit = handleSubmit(onSubmit)
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <AdminPageTitle 
-                    title={type === 'create' ? "Добавить категорию" : "Редактировать категорию"} 
-                    className="mb-0" 
-                />
-
-                <div className="flex items-center gap-4">
-                    {errors.root && (
-                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-xl text-sm font-medium animate-in fade-in slide-in-from-right-5">
-                            {errors.root.message}
-                        </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                        <AdminButton 
-                            variant="secondary" 
-                            className="min-w-[150px] " 
-                            type="button"
-                            onClick={() => router.back()}
-                            disabled={isSubmitting}
-                        >
-                            Отмена
-                        </AdminButton>
-                        <AdminButton 
-                            className="min-w-[150px] " 
-                            type="submit"
-                            loading={isSubmitting}
-                        >
-                            {type === 'create' ? "Создать" : "Сохранить"}
-                        </AdminButton>
-                    </div>
-                </div>
-            </div>
-
-            <AdminFormCard title="Данные категории">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    
+        <AdminModal
+            isOpen
+            title={id ? "Изменить категорию" : "Новая категория"}
+            error={errors.root?.message}
+            loading={isSubmitting || isFetching}
+            confirmText={id ? "Сохранить" : "Создать"}
+            onConfirm={submit}
+            onClose={onClose}
+        >
+            <form onSubmit={submit}>
+                <div className="grid gap-5">
                     <AdminFormGroup title="Название">
                         <Controller
                             control={control}
@@ -215,7 +130,8 @@ export const CategoryForm = ({ type = "create", id }: CategoryFormProps) => {
                     </AdminFormGroup>
 
                 </div>
-            </AdminFormCard>
-        </form>
+                <button type="submit" hidden />
+            </form>
+        </AdminModal>
     )
 }

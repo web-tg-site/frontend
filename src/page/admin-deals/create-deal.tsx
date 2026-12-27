@@ -15,7 +15,7 @@ export const CreateDeal = () => {
     const selectionId = params.get("selection") || undefined;
 
     const { data: profile } = useAdminProfile();
-    const leads = useLeads();
+    const leads = useLeads(Boolean(leadId));
     const selection = useQuery({
         queryKey: ["deal-selection", selectionId],
         queryFn: () => getSelection(selectionId as string),
