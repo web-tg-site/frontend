@@ -53,6 +53,8 @@ jobs:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_KEY }}
+          # Реестр иногда отдаёт образ медленно, 10 минут по умолчанию не хватает
+          command_timeout: 30m
           script: |
             cd /opt/app
 
