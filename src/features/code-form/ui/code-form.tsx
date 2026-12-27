@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { sessionApi, type CodeChallenge } from "@/entities/admin-session";
 import {
     AdminButton,
+    AdminCodeInput,
     AdminFormError,
     AdminInlineButton,
-    AdminInput,
 } from "@/shared/admin";
 import { getErrorMessage } from "@/shared/utils";
 
@@ -86,20 +86,16 @@ export const CodeForm = ({
 
             {error && <AdminFormError error={error} />}
 
-            <AdminInput
+            <AdminCodeInput
                 autoFocus
-                aria-label="Код из письма"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="000000"
-                className="text-center text-[28px] font-semibold tracking-[0.3em] tabular-nums lg:text-[32px]"
+                label="Код из письма"
+                length={CODE_LENGTH}
                 value={code}
+                invalid={Boolean(error)}
                 readOnly={pending}
-                onChange={(event) => {
-                    const value = event.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, CODE_LENGTH);
+                onChange={(value) => {
                     setCode(value);
+                    if (value) setError(null);
                     if (value.length === CODE_LENGTH && value !== code) {
                         void submit(value);
                     }
