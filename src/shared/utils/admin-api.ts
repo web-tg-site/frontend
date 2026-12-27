@@ -20,9 +20,25 @@ export const $apiAdmin = axios.create({
     withCredentials: true
 });
 
+type ConfirmHandler = () => Promise<boolean>;
+let confirmHandler: ConfirmHandler | null = null;
+
+/** Кто показывает окно с кодом, когда сервер просит подтвердить действие. */
+export const setConfirmHandler = (handler: ConfirmHandler | null) => {
+    confirmHandler = handler;
+};
+
 $apiAdmin.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
+        if (
+            error.response?.data?.code === 'CONFIRM_REQUIRED' &&
+            confirmHandler &&
+            (await confirmHandler())
+        ) {
+            return $apiAdmin.request(error.config);
+        }
+
         // Неверный пароль при входе — обычная ошибка формы, не повод уходить со страницы
         const isLogin = error.config?.url?.includes('/login');
 

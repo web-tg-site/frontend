@@ -4,19 +4,17 @@ import { SwayLogo, AdminFormError, AdminButton, AdminInput } from "@/shared/admi
 import { useState } from "react"
 import { useForm, SubmitHandler } from "react-hook-form"
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3"
-import { AxiosError } from "axios"
-import { useRouter } from "next/navigation"
 
 import { GoogleRecaptchaProvider } from "@/shared/providers"
 import { LoginFormData } from "../types/login-form-data"
-import { sendAuth } from "../api/send-auth"
-import { setAuthCookie } from "../actions/auth.actions"
+import { sessionApi, type CodeChallenge } from "@/entities/admin-session"
+import { CodeForm } from "@/features/code-form"
+import { getErrorMessage } from "@/shared/utils"
+import { markStaff } from "../actions/auth.actions"
 
 const AdminAuthContent = () => {
     const { executeRecaptcha } = useGoogleReCaptcha()
-    const router = useRouter()
-    
-    // ✅ Используем useState для серверных ошибок
+    const [challenge, setChallenge] = useState<CodeChallenge | null>(null)
     const [serverError, setServerError] = useState<string | null>(null)
     
     const { 
@@ -49,41 +47,10 @@ const AdminAuthContent = () => {
             if (!checkResponse.ok) {
                 throw new Error("Проверка безопасности не пройдена")
             }
-            const response = await sendAuth(data)
-            
-            // Проверяем токен
-            if (!response?.access_token) {
-                throw new Error("Токен не получен от сервера")
-            }
-            const cookieResult = await setAuthCookie(response.access_token)
-
-            if (cookieResult?.success) {
-                router.push("/admin")
-            } else {
-                throw new Error(cookieResult?.error || "Ошибка сохранения сессии")
-            }
+            setChallenge(await sessionApi.login(data))
 
         } catch (error) {
-
-            let errorMessage = "Произошла неизвестная ошибка"
-
-            if (error instanceof AxiosError) {
-                
-                const backendMessage = error.response?.data?.message
-
-                if (Array.isArray(backendMessage)) {
-                    errorMessage = backendMessage[0]
-                } else if (typeof backendMessage === 'string') {
-                    errorMessage = backendMessage
-                } else {
-                    errorMessage = "Ошибка сервера. Попробуйте позже."
-                }
-            } else if (error instanceof Error) {
-                errorMessage = error.message
-            }
-
-            // ✅ Устанавливаем ошибку через useState
-            setServerError(errorMessage)
+            setServerError(getErrorMessage(error))
         }
     }
 
@@ -94,13 +61,30 @@ const AdminAuthContent = () => {
 
                 <div>
                     <h1 className="text-[clamp(38px,5vw,64px)] leading-[0.95] font-semibold tracking-[-0.05em] text-ink">
-                        Вход в систему
+                        {challenge ? "Код из письма" : "Вход в систему"}
                     </h1>
-                    <p className="mt-5 max-w-[430px] text-muted">
-                        Управление SWAY Media. Доступ выдаёт администратор.
-                    </p>
+                    {!challenge && (
+                        <p className="mt-5 max-w-[430px] text-muted">
+                            Управление SWAY Media. Доступ выдаёт администратор.
+                        </p>
+                    )}
                 </div>
 
+                {challenge ? (
+                    <CodeForm
+                        challenge={challenge}
+                        submitText="Войти"
+                        cancelText="Другой аккаунт"
+                        onCancel={() => setChallenge(null)}
+                        onSubmit={async (data) => {
+                            await sessionApi.verifyLogin(data)
+                            // Метка нужна только счётчику: её сбой не должен мешать входу
+                            await markStaff().catch(() => undefined)
+                            // Полная загрузка: данные прошлого входа не остаются в памяти страницы
+                            window.location.href = "/admin"
+                        }}
+                    />
+                ) : (
                 <form
                     onSubmit={(e) => {
                         e.preventDefault()
@@ -115,6 +99,8 @@ const AdminAuthContent = () => {
 
                     <div className="grid grid-cols-1 gap-3 mb-5">
                         <AdminInput
+                            type="email"
+                            autoComplete="username"
                             placeholder="Email"
                             error={errors.email?.message}
                             disabled={isSubmitting}
@@ -129,6 +115,7 @@ const AdminAuthContent = () => {
 
                         <AdminInput 
                             type="password"
+                            autoComplete="current-password"
                             placeholder="Пароль"
                             error={errors.password?.message}
                             disabled={isSubmitting}
@@ -141,7 +128,7 @@ const AdminAuthContent = () => {
                         className="mb-4 min-h-[52px] w-full"
                         loading={isSubmitting}
                     >
-                        Войти
+                        Получить код
                     </AdminButton>
 
                     <p className="text-[11px] text-muted leading-tight">
@@ -164,6 +151,7 @@ const AdminAuthContent = () => {
                         </a> apply.
                     </p>
                 </form>
+                )}
             </section>
 
             <aside className="auth-visual hidden lg:block" aria-hidden="true">

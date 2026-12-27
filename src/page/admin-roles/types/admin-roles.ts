@@ -9,6 +9,7 @@ export interface AdminRolesTableProps {
     items: AdminRoleUser[];
     isLoading: boolean;
     searchTerm?: string;
+    onEditEmail: (user: AdminRoleUser) => void;
     onDelete: (id: number) => void;
     onRoleChange: (id: number, newRole: string) => void;
 }

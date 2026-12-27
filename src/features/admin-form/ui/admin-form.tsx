@@ -163,8 +163,8 @@ export const AdminForm = () => {
                         rules={{ 
                             required: "Введите пароль",
                             minLength: {
-                                value: 6,
-                                message: "Минимум 6 символов"
+                                value: 10,
+                                message: "Минимум 10 символов"
                             }
                         }}
                         render={({ field }) => (

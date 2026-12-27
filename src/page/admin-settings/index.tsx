@@ -14,7 +14,10 @@ import {
 import { getErrorMessage } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { SettingsTabs } from "@/widgets/settings-tabs";
+import { AccountSessions } from "./account-sessions";
+import { LoginJournal } from "./login-journal";
 
+const MIN_PASSWORD = 10;
 const EMPTY = { password: "", newPassword: "", repeat: "" };
 
 export const AdminSettings = () => {
@@ -30,8 +33,10 @@ export const AdminSettings = () => {
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        if (form.newPassword.length < 8) {
-            return setFormError("Новый пароль: минимум 8 символов");
+        if (form.newPassword.length < MIN_PASSWORD) {
+            return setFormError(
+                `Новый пароль: минимум ${MIN_PASSWORD} символов`,
+            );
         }
         if (form.newPassword !== form.repeat) {
             return setFormError("Новый пароль и повтор не совпадают");
@@ -89,7 +94,7 @@ export const AdminSettings = () => {
                                 {...field("password", "current-password")}
                             />
                         </AdminField>
-                        <AdminField label="Новый пароль" hint="Минимум 8 символов">
+                        <AdminField label="Новый пароль" hint={`Минимум ${MIN_PASSWORD} символов. Остальные ваши входы закроются.`}>
                             <AdminInput
                                 {...field("newPassword", "new-password")}
                             />
@@ -106,6 +111,9 @@ export const AdminSettings = () => {
                         </AdminButton>
                     </form>
                 </AdminSectionCard>
+
+                <AccountSessions />
+                {profile?.type === "founder" && <LoginJournal />}
             </div>
         </div>
     );

@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
     AdminHighlight,
     AdminIconButton,
@@ -17,12 +17,13 @@ const COLUMNS = [
     { header: "Действия", align: "right" as const },
 ];
 
-const GRID = "grid grid-cols-[64px_minmax(0,1.4fr)_minmax(0,1.6fr)_200px_80px] gap-4 items-center";
+const GRID = "grid grid-cols-[64px_minmax(0,1.4fr)_minmax(0,1.6fr)_200px_96px] gap-4 items-center";
 
 export const AdminRolesTable = ({
     items,
     isLoading,
     onDelete,
+    onEditEmail,
     searchTerm,
     onRoleChange,
 }: AdminRolesTableProps) => (
@@ -47,7 +48,13 @@ export const AdminRolesTable = ({
                     value={item.role}
                     onChange={(value) => onRoleChange(item.id, String(value))}
                 />
-                <span className="flex justify-end">
+                <span className="flex justify-end gap-1.5">
+                    <AdminIconButton
+                        label="Изменить почту"
+                        onClick={() => onEditEmail(item)}
+                    >
+                        <Pencil size={15} />
+                    </AdminIconButton>
                     <AdminIconButton
                         label="Удалить"
                         tone="danger"

@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfirmProvider } from "@/shared/lib/confirm-dialog";
+import { CodeConfirmProvider } from "@/features/code-form";
 import { ToastProvider } from "@/shared/lib/toast";
 import { QueryProvider } from "./query-provider";
 
@@ -8,7 +9,9 @@ import { QueryProvider } from "./query-provider";
 export const AdminProviders = ({ children }: { children: React.ReactNode }) => (
     <QueryProvider>
         <ToastProvider>
-            <ConfirmProvider>{children}</ConfirmProvider>
+            <CodeConfirmProvider>
+                <ConfirmProvider>{children}</ConfirmProvider>
+            </CodeConfirmProvider>
         </ToastProvider>
     </QueryProvider>
 );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { ThemeSwitch } from "@/features/theme-switcher";
-import { logout } from "../api/logout";
+import { sessionApi } from "@/entities/admin-session";
 import { isNavItemActive } from "../lib";
 import type { AdminNavProps } from "../types";
 import { AdminRailButton, AdminRailLink } from "./admin-rail-link";
@@ -20,7 +20,9 @@ export const AdminRail = ({ items, pathname, loading }: AdminNavProps) => {
 
     const handleLogout = async () => {
         setLeaving(true);
-        await logout();
+        // Закрываем вход на сервере; если он уже закрыт, всё равно уходим на страницу входа
+        await sessionApi.logout().catch(() => undefined);
+        window.location.href = "/admin/auth";
     };
 
     return (

@@ -17,6 +17,8 @@ import { SettingsTabs } from "@/widgets/settings-tabs"
 import { useToast } from "@/shared/lib/toast"
 import { getErrorMessage } from "@/shared/utils"
 import { AdminRolesTable } from "./admin-roles-table"
+import { EditEmailModal } from "./edit-email-modal"
+import type { AdminRoleUser } from "../types/admin-roles"
 
 export const AdminRoles = () => {
     const router = useRouter();
@@ -31,6 +33,7 @@ export const AdminRoles = () => {
     // Стейты
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedRole, setSelectedRole] = useState<string | number | null>(null);
+    const [editedUser, setEditedUser] = useState<AdminRoleUser | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
 
     // Фильтрация
@@ -131,9 +134,13 @@ export const AdminRoles = () => {
                 items={paginatedAdmins}
                 isLoading={adminLoading}
                 searchTerm={searchTerm}
+                onEditEmail={setEditedUser}
                 onDelete={handleDelete}
                 onRoleChange={handleRoleChange}
             />
+            {editedUser && (
+                <EditEmailModal user={editedUser} onClose={() => setEditedUser(null)} />
+            )}
             <AdminPagination
                 currentPage={currentPage}
                 totalPages={totalPages}
