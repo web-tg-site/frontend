@@ -10,6 +10,7 @@ export * from "./ui/admin-card";
 export * from "./ui/admin-inline-button";
 export * from "./ui/admin-highlight";
 export * from "./ui/admin-icon-button";
+export * from "./ui/admin-tooltip";
 export * from "./ui/admin-empty-state";
 export * from "./ui/admin-loading";
 export * from "./ui/admin-modal";

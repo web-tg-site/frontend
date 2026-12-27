@@ -15,7 +15,7 @@ const COLUMNS = [
 ];
 
 const GRID = "grid grid-cols-[64px_minmax(0,2fr)_1.2fr_1fr] gap-4 items-center";
-const GRID_WITH_ACTIONS = "grid grid-cols-[64px_minmax(0,2fr)_1.2fr_1fr_80px] gap-4 items-center";
+const GRID_WITH_ACTIONS = "grid grid-cols-[64px_minmax(0,2fr)_1.2fr_1fr_84px] gap-4 items-center";
 
 const CategoryIcon = ({ name }: { name: string }) => {
     const key = name ? name.charAt(0).toUpperCase() + name.slice(1) : "";

@@ -12,6 +12,7 @@ export const usePersonalSelectionTable = () => {
             const personalSelectionTable: IPersonalSelection[] = data.map((ps) => {
                 return {
                     id: ps.id,
+                    number: ps.number,
                     title: ps.for.name,
                     total: ps.total,
                     status: ps.status,

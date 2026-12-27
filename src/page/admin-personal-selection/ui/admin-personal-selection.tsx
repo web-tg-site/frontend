@@ -4,6 +4,7 @@ import { AdminPageHeader, AdminInput, AdminSelect, AdminButton, AdminPagination,
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Search } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 
 // UI Components
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
@@ -11,12 +12,19 @@ import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination"
 // Features
 import { STATUS_OPTIONS } from "../config/status-options"
 import { usePersonalSelectionTable } from "../api/use-personal-selection-table"
+import { deleteSelection } from "../api/delete-selection"
+import type { IPersonalSelection } from "../types/perosnal-selection.types"
+import { useConfirm } from "@/shared/lib/confirm-dialog"
+import { useToast } from "@/shared/lib/toast"
 import { SITE_URL } from "@/shared/config/hosts"
 import { useSelectionViews } from "../api/use-selection-views"
 import { AdminSelectionTable } from "./admin-selection-table" // 👈 Импорт таблицы
 
 export const AdminPersonalSelection = () => {
     const router = useRouter();
+    const queryClient = useQueryClient();
+    const { confirm } = useConfirm();
+    const toast = useToast();
 
     // Состояния
     const [searchTerm, setSearchTerm] = useState("");
@@ -67,6 +75,18 @@ export const AdminPersonalSelection = () => {
         navigator.clipboard.writeText(link);
     };
 
+    const handleDelete = ({ id, number, title }: IPersonalSelection) =>
+        confirm({
+            title: "Удалить подборку?",
+            description: `№${number}, «${title}». Ссылка у клиента перестанет открываться. Каналы и сделки останутся.`,
+            confirmText: "Удалить",
+            onConfirm: async () => {
+                await deleteSelection(id);
+                await queryClient.invalidateQueries({ queryKey: ['Admin Personal Selection Table'] });
+                toast.success("Подборка удалена");
+            },
+        });
+
     return (
         <div>
             <AdminPageHeader
@@ -106,6 +126,7 @@ export const AdminPersonalSelection = () => {
                 onEdit={handleEdit}
                 onCopyLink={handleCopyLink}
                 views={views}
+                onDelete={handleDelete}
                 onCreateDeal={(id) => router.push(`/admin/deals/create?selection=${id}`)}
             />
             <AdminPagination

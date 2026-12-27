@@ -8,6 +8,7 @@ export enum PersonalSelectionStatus {
 
 export interface IPersonalSelection {
     id: string;
+    number: number;
     title: string;      // Название компании
     total: string; // Итоговая цена
     status: PersonalSelectionStatus;
@@ -28,4 +29,5 @@ export interface AdminSelectionTableProps {
     views?: Record<string, SelectionViews>;
     onCopyLink?: (slug: string) => void;
     onCreateDeal?: (id: string) => void;
+    onDelete?: (item: IPersonalSelection) => void;
 }

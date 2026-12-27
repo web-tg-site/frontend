@@ -4,6 +4,8 @@ import { ChannelResponse } from "./channel-response";
 
 export interface PersonalSelectionResponse {
     id: string;
+    /** Порядковый номер: приходит только сотрудникам. */
+    number: number;
     slug: string;
     for: {
         name: string;

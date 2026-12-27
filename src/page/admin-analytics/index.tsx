@@ -92,7 +92,7 @@ const Table = ({
 const Bars = ({
     items,
 }: {
-    items: { key: string; label: string; value: number; note?: string }[];
+    items: { key: string; label: string; value: number; note: string }[];
 }) => {
     const max = Math.max(1, ...items.map((item) => item.value));
     return (
@@ -100,7 +100,7 @@ const Bars = ({
             {items.map((item) => (
                 <li
                     key={item.key}
-                    className="grid grid-cols-[minmax(110px,190px)_1fr_auto] items-center gap-3 text-[13px]"
+                    className="grid grid-cols-[minmax(110px,190px)_1fr_auto_52px] items-center gap-3 text-[13px]"
                 >
                     <span className="text-muted">{item.label}</span>
                     <span className="h-3 overflow-hidden rounded-full bg-surface-2">
@@ -112,13 +112,11 @@ const Bars = ({
                             }}
                         />
                     </span>
-                    <span className="min-w-[84px] text-right tabular-nums">
-                        <b className="font-semibold">
-                            {format.count(item.value)}
-                        </b>
-                        {item.note && (
-                            <span className="ml-2 text-muted">{item.note}</span>
-                        )}
+                    <b className="min-w-8 text-right font-semibold tabular-nums">
+                        {format.count(item.value)}
+                    </b>
+                    <span className="text-right text-muted tabular-nums">
+                        {item.note}
                     </span>
                 </li>
             ))}
@@ -140,10 +138,13 @@ const Report = ({ data }: { data: SiteAnalytics }) => {
             value={format.count(value.count)}
             hint={
                 value.previousCount
-                    ? (formatChangePercent(value.changePercent, key) ?? fallback)
+                    ? (formatChangePercent(value.changePercent, key) ??
+                      fallback)
                     : fallback
             }
-            hintTone={value.previousCount ? toneOf(value.changePercent) : "neutral"}
+            hintTone={
+                value.previousCount ? toneOf(value.changePercent) : "neutral"
+            }
         />
     );
 
@@ -176,29 +177,28 @@ const Report = ({ data }: { data: SiteAnalytics }) => {
                 <VisitsChart days={data.byDay} />
             </AdminSectionCard>
 
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <AdminSectionCard
                     title="Путь до сделки"
                     description="Процент от всех, кто зашёл на сайт"
                 >
                     <Bars
-                        items={data.funnel.map((step, index) => {
-                            const visitors = index > 0 ? data.funnel[0].count : 0;
-                            return {
-                                key: step.key,
-                                label: step.label,
-                                value: step.count,
-                                note: visitors
-                                    ? format.percent(
-                                          (step.count / visitors) * 100,
-                                      )
-                                    : undefined,
-                            };
-                        })}
+                        items={data.funnel.map((step) => ({
+                            key: step.key,
+                            label: step.label,
+                            value: step.count,
+                            note: format.percent(
+                                (step.count / (data.funnel[0].count || 1)) *
+                                    100,
+                            ),
+                        }))}
                     />
                 </AdminSectionCard>
 
-                <AdminSectionCard title="Откуда приходят">
+                <AdminSectionCard
+                    title="Откуда приходят"
+                    description="Визиты, заявки и сделки по источникам"
+                >
                     <Table
                         empty="За этот период визитов нет."
                         head={[
@@ -234,7 +234,10 @@ const Report = ({ data }: { data: SiteAnalytics }) => {
                     />
                 </AdminSectionCard>
 
-                <AdminSectionCard title="Популярные страницы">
+                <AdminSectionCard
+                    title="Популярные страницы"
+                    description="Что на сайте открывают чаще всего"
+                >
                     <Table
                         empty="За этот период просмотров нет."
                         head={["Страница", "Просмотры", "Посетители"]}
@@ -259,8 +262,10 @@ const Report = ({ data }: { data: SiteAnalytics }) => {
                     />
                 </AdminSectionCard>
 
-                <div className="grid grid-cols-1 gap-4">
+                {/* Устройства прижаты к низу, чтобы обе колонки кончались вровень */}
+                <div className="flex flex-col gap-4">
                     <AdminSectionCard
+                        className="flex-1"
                         title="Интерес к категориям"
                         description="Просмотры карточек каналов и добавления в подборку"
                     >

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/shared/utils";
+import { AdminTooltip } from "./admin-tooltip";
 
 interface AdminIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     /** RU: Подпись для подсказки и экранного чтения. */
@@ -18,19 +19,20 @@ export const AdminIconButton = ({
     className,
     ...props
 }: AdminIconButtonProps) => (
-    <button
-        type="button"
-        title={label}
-        aria-label={label}
-        className={cn(
-            "grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full bg-surface-2 text-muted transition duration-200 active:scale-92 disabled:cursor-wait disabled:opacity-50",
-            tone === "danger"
-                ? "hover:bg-danger-soft hover:text-danger"
-                : "hover:bg-ink hover:text-on-ink",
-            className,
-        )}
-        {...props}
-    >
-        {children}
-    </button>
+    <AdminTooltip text={label} className="shrink-0">
+        <button
+            type="button"
+            aria-label={label}
+            className={cn(
+                "grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-surface-2 text-muted transition duration-200 group-hover/row:bg-surface-3 active:scale-92 disabled:cursor-wait disabled:opacity-50",
+                tone === "danger"
+                    ? "hover:bg-danger! hover:text-white"
+                    : "hover:bg-ink! hover:text-on-ink",
+                className,
+            )}
+            {...props}
+        >
+            {children}
+        </button>
+    </AdminTooltip>
 );

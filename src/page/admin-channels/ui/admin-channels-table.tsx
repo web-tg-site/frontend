@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
 import {
+    AdminAvatar,
     AdminHighlight,
     AdminIconButton,
     AdminTable,
@@ -19,7 +20,7 @@ const COLUMNS = [
 ];
 
 const GRID = "grid grid-cols-[64px_minmax(0,2.4fr)_1.2fr_1fr_1fr_1fr] gap-4 items-center";
-const GRID_WITH_ACTIONS = "grid grid-cols-[64px_minmax(0,2.4fr)_1.2fr_1fr_1fr_1fr_80px] gap-4 items-center";
+const GRID_WITH_ACTIONS = "grid grid-cols-[64px_minmax(0,2.4fr)_1.2fr_1fr_1fr_1fr_84px] gap-4 items-center";
 
 const getSocialName = (type: string | undefined) =>
     SOCIALS_OPTIONS.find((social) => social.value === type)?.label ?? type ?? "—";
@@ -50,8 +51,11 @@ export const AdminChannelsTable = ({
             {items.map((item) => (
                 <AdminTableRow key={item.id} gridClassName={grid}>
                     <span className="text-muted tabular-nums">№{item.id}</span>
-                    <span className="truncate text-[15px] font-medium" title={item.name}>
-                        <AdminHighlight text={item.name} term={searchTerm} />
+                    <span className="flex min-w-0 items-center gap-3">
+                        <AdminAvatar photoUrl={item.image} name={item.name} size={40} />
+                        <span className="truncate text-[15px] font-medium" title={item.name}>
+                            <AdminHighlight text={item.name} term={searchTerm} />
+                        </span>
                     </span>
                     <span className="truncate text-muted">{item.category}</span>
                     <span className="pr-2 text-right tabular-nums">

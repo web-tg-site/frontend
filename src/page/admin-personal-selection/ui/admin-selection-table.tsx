@@ -3,6 +3,7 @@ import { AdminSelectionTableProps } from "../types/perosnal-selection.types";
 import { AdminSelectionRow, SELECTION_GRID } from "./admin-selection-row";
 
 const COLUMNS = [
+    { header: "Номер" },
     { header: "Название компании" },
     { header: "ID" },
     { header: "Итоговая цена" },
@@ -19,6 +20,7 @@ export const AdminSelectionTable = ({
     onEdit,
     onCopyLink,
     onCreateDeal,
+    onDelete,
 }: AdminSelectionTableProps) => (
     <AdminTable
         columns={COLUMNS}
@@ -26,7 +28,7 @@ export const AdminSelectionTable = ({
         isLoading={Boolean(isLoading)}
         itemsCount={items.length}
         searchTerm={searchTerm}
-        minWidth="960px"
+        minWidth="1080px"
     >
         {items.map((item) => (
             <AdminSelectionRow
@@ -37,6 +39,7 @@ export const AdminSelectionTable = ({
                 onEdit={onEdit}
                 onCopyLink={onCopyLink}
                 onCreateDeal={onCreateDeal}
+                onDelete={onDelete && (() => onDelete(item))}
             />
         ))}
     </AdminTable>

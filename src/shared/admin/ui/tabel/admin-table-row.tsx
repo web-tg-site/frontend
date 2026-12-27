@@ -20,7 +20,7 @@ export const AdminTableRow = ({
         <div
             className={cn(
                 gridClassName,
-                "px-5 py-4 text-[13px] text-ink transition-colors duration-200 hover:bg-surface-2",
+                "group/row px-5 py-4 text-[13px] text-ink transition-colors duration-200 hover:bg-surface-2",
                 className,
             )}
         >

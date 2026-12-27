@@ -6,7 +6,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 export const HERO_GRID =
-    "grid grid-cols-[28px_64px_90px_minmax(0,2fr)_80px_220px_80px] gap-4 items-center";
+    "grid grid-cols-[28px_64px_90px_minmax(0,2fr)_80px_220px_84px] gap-4 items-center";
 
 export const AdminHeroRow = ({
     id,
@@ -43,7 +43,7 @@ export const AdminHeroRow = ({
             style={style}
             className={cn(
                 HERO_GRID,
-                "border-b border-line-soft px-5 py-4 text-[13px] text-ink transition-colors last:border-0",
+                "group/row border-b border-line-soft px-5 py-4 text-[13px] text-ink transition-colors last:border-0",
                 isDragging ? "bg-surface-2 opacity-60" : "bg-card hover:bg-surface-2"
             )}
         >

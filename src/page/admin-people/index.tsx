@@ -36,7 +36,7 @@ const COLUMNS = [
 ];
 
 const GRID =
-    "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.4fr)_80px] gap-4 items-center";
+    "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.4fr)_84px] gap-4 items-center";
 
 export const AdminPeople = () => {
     const { confirm } = useConfirm();
