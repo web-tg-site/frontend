@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { AdminDeals } from '@/page/admin-deals'
 
 export const metadata: Metadata = {
-    title: 'Сделки'
+    title: 'РК'
 }
 
 export default function Page() {

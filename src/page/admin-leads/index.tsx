@@ -105,7 +105,7 @@ export const AdminLeads = () => {
                             value: "in_work",
                             label: withCount("В работе", "in_work"),
                         },
-                        { value: "deal", label: "Сделки" },
+                        { value: "deal", label: "РК" },
                         { value: "rejected", label: "Отказы" },
                         { value: "spam", label: "Спам" },
                     ]}

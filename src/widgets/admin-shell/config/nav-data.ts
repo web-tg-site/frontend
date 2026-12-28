@@ -1,10 +1,11 @@
 import {
+    Building2,
     ChartColumnBig,
-    Handshake,
     Inbox,
     Layers,
     LayoutDashboard,
     ListChecks,
+    Megaphone,
     Settings,
     Wallet,
 } from "lucide-react";
@@ -14,7 +15,13 @@ import type { NavItem } from "../types";
 export const ADMIN_PRIMARY_NAV: NavItem[] = [
     { icon: LayoutDashboard, name: "Дашборд", href: "/admin" },
     { icon: Inbox, name: "Заявки", href: "/admin/leads", access: "leads" },
-    { icon: Handshake, name: "Сделки", href: "/admin/deals", access: "deals" },
+    {
+        icon: Building2,
+        name: "Клиенты",
+        href: "/admin/clients",
+        access: "deals",
+    },
+    { icon: Megaphone, name: "РК", href: "/admin/deals", access: "deals" },
     {
         icon: Wallet,
         name: "Финансы",

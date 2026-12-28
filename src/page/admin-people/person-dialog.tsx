@@ -60,15 +60,21 @@ export const PersonDialog = ({
 
     const toggle = (section: AdminAccess, checked: boolean) =>
         setAccess((current) => {
-            // «Все сделки» не работают без самих сделок
-            if (section === "all_deals" && checked) {
+            // «Все РК» и оплаты не на ИП не работают без самих РК
+            if (
+                (section === "all_deals" || section === "offbook_money") &&
+                checked
+            ) {
                 return [
                     ...new Set<AdminAccess>([...current, "deals", section]),
                 ];
             }
             if (section === "deals" && !checked) {
                 return current.filter(
-                    (item) => item !== "deals" && item !== "all_deals",
+                    (item) =>
+                        item !== "deals" &&
+                        item !== "all_deals" &&
+                        item !== "offbook_money",
                 );
             }
             return checked

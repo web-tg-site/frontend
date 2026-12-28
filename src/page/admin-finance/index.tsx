@@ -65,7 +65,11 @@ export const AdminFinance = () => {
             <AdminPageHeader
                 className="mb-1"
                 title="Финансы"
-                description="Считаем по деньгам, которые пришли на счёт, а не по договорённостям"
+                description={
+                    data?.scope === "ip"
+                        ? "Приходы на ИП: считаем по деньгам, которые пришли на счёт ИП"
+                        : "Считаем по деньгам, которые пришли на счёт, а не по договорённостям"
+                }
                 actions={
                     <AdminButton onClick={() => setExpense("new")}>
                         <Plus size={16} /> Расход
@@ -102,12 +106,16 @@ export const AdminFinance = () => {
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <AdminMetricCard
-                            label="Получено от клиентов"
+                            label={
+                                data.scope === "ip"
+                                    ? "Приходы на ИП"
+                                    : "Получено от клиентов"
+                            }
                             value={format.rub(data.summary.received)}
                             {...change(
                                 data,
                                 "received",
-                                `Сделок с оплатой: ${data.paidDeals}`,
+                                `РК с оплатой: ${data.paidDeals}`,
                             )}
                         />
                         <AdminMetricCard
@@ -116,7 +124,7 @@ export const AdminFinance = () => {
                             {...change(
                                 data,
                                 "margin",
-                                "После оплаты каналам и расходов сделок",
+                                "После оплаты каналам и расходов по РК",
                             )}
                         />
                         <AdminMetricCard

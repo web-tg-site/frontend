@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Zap } from "lucide-react";
 import { DEAL_STAGES, format, useDeals, type Deal } from "@/entities/crm";
 import {
     ADMIN_PAGINATION_PAGE_SIZE,
@@ -17,11 +17,12 @@ import {
     AdminTable,
 } from "@/shared/admin";
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination";
+import { QuickSaleModal } from "./quick-sale";
 
 type Filter = "open" | "done" | "cancelled" | "all";
 
 const COLUMNS = [
-    { header: "Клиент" },
+    { header: "РК" },
     { header: "Этап" },
     { header: "Сумма", align: "right" as const },
     { header: "Получено", align: "right" as const },
@@ -50,12 +51,13 @@ export const AdminDeals = () => {
     const [filter, setFilter] = useState<Filter>("open");
     const [term, setTerm] = useState("");
     const [page, setPage] = useState(1);
+    const [selling, setSelling] = useState(false);
 
     const needle = term.trim().toLowerCase();
     const found = deals.filter(
         (deal) =>
             FILTERS[filter](deal) &&
-            `${deal.client} №${deal.id} ${deal.placements.map((p) => p.channelName).join(" ")}`
+            `${deal.name} ${deal.client} №${deal.id} ${deal.placements.map((p) => p.channelName).join(" ")}`
                 .toLowerCase()
                 .includes(needle),
     );
@@ -66,14 +68,20 @@ export const AdminDeals = () => {
     return (
         <div>
             <AdminPageHeader
-                title="Сделки"
-                description="Кто сколько платит, что должны каналам и сколько остаётся"
+                title="РК"
+                description="Рекламные кампании: кто сколько платит, что должны каналам и сколько остаётся"
                 actions={
-                    <AdminButton
-                        onClick={() => router.push("/admin/deals/create")}
-                    >
-                        <Plus size={16} /> Новая сделка
-                    </AdminButton>
+                    <>
+                        <AdminButton
+                            variant="secondary"
+                            onClick={() => router.push("/admin/deals/create")}
+                        >
+                            <Plus size={16} /> Новая РК
+                        </AdminButton>
+                        <AdminButton onClick={() => setSelling(true)}>
+                            <Zap size={16} /> Продажа
+                        </AdminButton>
+                    </>
                 }
             />
 
@@ -86,7 +94,7 @@ export const AdminDeals = () => {
                 <AdminMetricCard
                     label="Ждём от клиентов"
                     value={format.rub(sum(deals, (d) => d.clientDebt))}
-                    hint="Остаток по открытым сделкам"
+                    hint="Остаток по открытым РК"
                 />
                 <AdminMetricCard
                     label="Должны каналам"
@@ -95,7 +103,7 @@ export const AdminDeals = () => {
                 />
                 <AdminMetricCard
                     emphasis
-                    label="Маржа открытых сделок"
+                    label="Маржа открытых РК"
                     value={format.rub(sum(open, (d) => d.margin))}
                     hint="Если клиенты заплатят полностью"
                 />
@@ -103,7 +111,7 @@ export const AdminDeals = () => {
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 <AdminSegmentedControl<Filter>
-                    aria-label="Какие сделки показать"
+                    aria-label="Какие РК показать"
                     value={filter}
                     onChange={(value) => {
                         setFilter(value);
@@ -119,7 +127,7 @@ export const AdminDeals = () => {
                 <div className="min-w-[240px] flex-1">
                     <AdminInput
                         variant="alternative"
-                        placeholder="Клиент, номер сделки или канал"
+                        placeholder="РК, клиент, номер или канал"
                         icon={<Search size={16} />}
                         value={term}
                         onChange={(event) => {
@@ -139,8 +147,8 @@ export const AdminDeals = () => {
                 minWidth="960px"
                 emptyMessage={
                     isError
-                        ? "Не удалось загрузить сделки"
-                        : "Здесь пока пусто. Сделку можно создать из заявки, подборки или кнопкой «Новая сделка»"
+                        ? "Не удалось загрузить РК"
+                        : "Здесь пока пусто. Нажмите «Продажа», чтобы внести первую продажу"
                 }
             >
                 {getPaginatedItems(
@@ -156,11 +164,13 @@ export const AdminDeals = () => {
                     >
                         <span className="min-w-0">
                             <b className="block truncate text-[15px] font-medium">
-                                <AdminHighlight text={deal.client} term={term} />
+                                <AdminHighlight text={deal.name} term={term} />
                             </b>
                             <small className="text-xs text-muted">
-                                №{deal.id} · размещений:{" "}
-                                {deal.placements.length}
+                                №{deal.id}
+                                {deal.name !== deal.client &&
+                                    ` · ${deal.client}`}{" "}
+                                · размещений: {deal.placements.length}
                             </small>
                         </span>
                         <span>
@@ -189,6 +199,13 @@ export const AdminDeals = () => {
                 totalPages={totalPages}
                 onPageChange={setPage}
             />
+
+            {selling && (
+                <QuickSaleModal
+                    onClose={() => setSelling(false)}
+                    onSaved={() => setSelling(false)}
+                />
+            )}
         </div>
     );
 };

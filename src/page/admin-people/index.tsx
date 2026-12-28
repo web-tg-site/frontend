@@ -61,7 +61,7 @@ export const AdminPeople = () => {
     const askRemove = (person: AdminResponse) =>
         confirm({
             title: "Удалить сотрудника?",
-            description: `${person.name} сразу потеряет доступ. Сделки и заявки останутся без ответственного.`,
+            description: `${person.name} сразу потеряет доступ. РК и заявки останутся без ответственного.`,
             confirmText: "Удалить",
             onConfirm: async () => {
                 await remove.mutateAsync(person.id);

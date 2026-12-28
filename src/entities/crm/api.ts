@@ -11,6 +11,9 @@ import {
 import { useToast } from "@/shared/lib/toast";
 import { $apiAdmin, getErrorMessage } from "@/shared/utils";
 import type {
+    ClientDetail,
+    ClientPayload,
+    ClientSummary,
     Deal,
     DealPayload,
     FinanceOverview,
@@ -20,6 +23,8 @@ import type {
     LeadRecipients,
     Manager,
     Overview,
+    PayMethod,
+    QuickSalePayload,
     SiteAnalytics,
 } from "./types";
 
@@ -87,6 +92,22 @@ export const useDeal = (id: number, enabled = true) =>
     useQuery({
         queryKey: [CRM_KEY, "deal", id],
         queryFn: () => get<Deal>(`/deals/${id}`),
+        staleTime: 0,
+        enabled,
+        retry: false,
+    });
+
+export const useClients = () =>
+    useQuery({
+        queryKey: [CRM_KEY, "clients"],
+        queryFn: () => get<ClientSummary[]>("/clients"),
+        staleTime: 0,
+    });
+
+export const useClient = (id: number, enabled = true) =>
+    useQuery({
+        queryKey: [CRM_KEY, "client", id],
+        queryFn: () => get<ClientDetail>(`/clients/${id}`),
         staleTime: 0,
         enabled,
         retry: false,
@@ -172,7 +193,26 @@ export const crmApi = {
         amount: number;
         paidAt: string;
         note?: string;
+        method?: PayMethod;
+        placementId?: number;
     }) => send("post", `/deals/${dealId}/payments`, data),
+    quickSale: (data: QuickSalePayload) =>
+        send<Deal>("post", "/deals/quick-sale", data),
+    markPlacementPaid: ({
+        dealId,
+        id,
+        paidAt,
+    }: {
+        dealId: number;
+        id: number;
+        paidAt: string;
+    }) => send("post", `/deals/${dealId}/placements/${id}/paid`, { paidAt }),
+
+    saveClient: ({ id, ...data }: ClientPayload & { id?: number }) =>
+        id
+            ? send<ClientDetail>("put", `/clients/${id}`, data)
+            : send<ClientDetail>("post", "/clients", data),
+    deleteClient: (id: number) => send("delete", `/clients/${id}`),
     deletePayment: ({ dealId, id }: { dealId: number; id: number }) =>
         send("delete", `/deals/${dealId}/payments/${id}`),
     setPayout: ({
@@ -207,5 +247,4 @@ export const crmApi = {
         data: Omit<FinanceRate, "id" | "validFrom"> & { month: string },
     ) => send("put", "/finance/rates", data),
     deleteRate: (id: number) => send("delete", `/finance/rates/${id}`),
-
 };

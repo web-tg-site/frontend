@@ -105,7 +105,7 @@ export const AdminSelectionRow = ({
 
             <span className="flex justify-end gap-1.5">
                 <AdminIconButton
-                    label="Создать сделку"
+                    label="Создать РК"
                     onClick={() => onCreateDeal?.(id)}
                 >
                     <Handshake size={15} />

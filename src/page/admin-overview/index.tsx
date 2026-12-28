@@ -102,7 +102,7 @@ const Money = ({
                 period,
                 totals.expenses,
                 previous?.expenses,
-                "Каналам, на сделки и общие",
+                "Каналам, на РК и общие",
                 "down",
             )}
         />
@@ -204,7 +204,7 @@ const Dashboard = ({ data }: { data: Overview }) => {
                 ) : (
                     data.openDeals !== null && (
                         <AdminMetricCard
-                            label="Открытые сделки"
+                            label="Открытые РК"
                             value={format.count(data.openDeals)}
                             hint="Сейчас в работе"
                         />
@@ -261,17 +261,17 @@ const Dashboard = ({ data }: { data: Overview }) => {
 
                 {data.latestDeals && (
                     <AdminSectionCard
-                        title="Сделки в работе"
+                        title="РК в работе"
                         description={`Открыто: ${format.count(data.openDeals ?? 0)}. Ждём от клиентов: ${format.rub(data.clientDebt ?? 0)}`}
                         actions={
                             <Link href="/admin/deals" className={LINK_CLASS}>
-                                Все сделки
+                                Все РК
                             </Link>
                         }
                     >
                         {data.latestDeals.length === 0 && (
                             <p className="text-[13px] text-muted">
-                                Открытых сделок нет. Сделку можно создать из
+                                Открытых РК нет. РК можно создать из
                                 заявки, подборки или вручную.
                             </p>
                         )}

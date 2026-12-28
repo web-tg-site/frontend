@@ -30,6 +30,9 @@ export type DealStage =
 
 export type DealContract = "service" | "agency";
 
+/** Куда клиент платит: расчётный счёт ИП, карта, USDT */
+export type PayMethod = "ip" | "card" | "usdt";
+
 export interface Placement {
     id: number;
     channelId: number | null;
@@ -39,8 +42,15 @@ export interface Placement {
     clientPrice: number;
     cost: number;
     ownChannel: boolean;
+    /** Выплата админу отмечена */
     paidAt: string | null;
     erid: string | null;
+    commissionPercent: number | null;
+    terms: string | null;
+    payMethod: PayMethod;
+    seller: Manager | null;
+    /** Сколько клиент уже заплатил за это размещение */
+    received: number;
 }
 
 export interface DealPayment {
@@ -48,6 +58,8 @@ export interface DealPayment {
     amount: number;
     paidAt: string;
     note: string | null;
+    method: PayMethod;
+    placementId: number | null;
 }
 
 export interface DealExpense {
@@ -60,7 +72,12 @@ export interface DealExpense {
 
 export interface Deal {
     id: number;
+    title: string | null;
+    /** Название для списков: своё или имя клиента */
+    name: string;
     client: string;
+    clientId: number | null;
+    clientLegalName: string | null;
     contract: DealContract;
     levyApplies: boolean;
     cancelled: boolean;
@@ -95,10 +112,16 @@ export interface PlacementPayload {
     cost: number;
     ownChannel: boolean;
     erid?: string;
+    commissionPercent?: number | null;
+    terms?: string;
+    payMethod?: PayMethod;
+    sellerId?: number | null;
 }
 
 export interface DealPayload {
-    client: string;
+    title?: string;
+    clientId?: number;
+    client?: string;
     contract: DealContract;
     levyApplies: boolean;
     amount: number | null;
@@ -147,6 +170,8 @@ export interface FinanceExpense {
 
 export interface FinanceOverview {
     period: ReportPeriodResponse;
+    /** ip — в цифрах только приходы на ИП */
+    scope: "all" | "ip";
     summary: FinanceSummary;
     previous: FinanceSummary | null;
     paidDeals: number;
@@ -268,4 +293,96 @@ export interface LeadRecipients {
         canReceive: boolean;
         selected: boolean;
     }[];
+}
+
+export interface ClientContact {
+    id?: number;
+    name: string;
+    role: string | null;
+    phone: string | null;
+    email: string | null;
+    telegram: string | null;
+    isPrimary: boolean;
+}
+
+/** Итоги клиента по РК, которые видит сотрудник */
+export interface ClientStats {
+    campaigns: number;
+    activeCampaigns: number;
+    total: number;
+    received: number;
+    debt: number;
+    /** Плановая валовая прибыль */
+    margin: number;
+    marginPercent: number | null;
+    lastPublishAt: string | null;
+}
+
+export interface ClientSummary {
+    id: number;
+    name: string;
+    legalName: string | null;
+    taxId: string | null;
+    activity: string | null;
+    avatar: string | null;
+    manager: Manager | null;
+    primaryContact: Pick<ClientContact, "name" | "telegram" | "phone"> | null;
+    createdAt: string;
+    stats: ClientStats;
+}
+
+export interface ClientDetail {
+    id: number;
+    name: string;
+    legalName: string | null;
+    taxId: string | null;
+    activity: string | null;
+    website: string | null;
+    avatar: string | null;
+    notes: string | null;
+    managerId: number | null;
+    manager: Manager | null;
+    contacts: ClientContact[];
+    createdAt: string;
+    stats: ClientStats;
+    campaigns: Deal[];
+}
+
+export interface ClientPayload {
+    name: string;
+    legalName?: string;
+    taxId?: string;
+    activity?: string;
+    website?: string;
+    avatar?: string | null;
+    notes?: string;
+    managerId?: number | null;
+    contacts: {
+        name: string;
+        role?: string;
+        phone?: string;
+        email?: string;
+        telegram?: string;
+        isPrimary: boolean;
+    }[];
+}
+
+/** Продажа одной строкой, как в «SM Продажи» */
+export interface QuickSalePayload {
+    dealId?: number;
+    clientId?: number;
+    clientName?: string;
+    channelId?: number;
+    channelName: string;
+    format?: string;
+    publishAt: string;
+    clientPrice: number;
+    commissionPercent?: number | null;
+    cost?: number | null;
+    ownChannel: boolean;
+    payMethod: PayMethod;
+    paid: boolean;
+    paidAt?: string;
+    sellerId?: number | null;
+    terms?: string;
 }

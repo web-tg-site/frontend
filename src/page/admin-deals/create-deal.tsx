@@ -8,7 +8,7 @@ import { AdminLoading } from "@/shared/admin";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { DealForm, emptyPlacement, type DealDraft } from "./deal-form";
 
-/** Новая сделка: пустая, из заявки (?lead=) или из подборки (?selection=). */
+/** Новая РК: пустая, для клиента (?client=), из заявки (?lead=) или из подборки (?selection=). */
 export const CreateDeal = () => {
     const params = useSearchParams();
     const leadId = Number(params.get("lead")) || undefined;
@@ -27,11 +27,13 @@ export const CreateDeal = () => {
         (leadId && leads.isLoading) ||
         (selectionId && selection.isLoading)
     ) {
-        return <AdminLoading title="Готовим сделку..." />;
+        return <AdminLoading title="Готовим РК..." />;
     }
 
     const lead = leads.data?.find((item) => item.id === leadId);
     const initial: DealDraft = {
+        title: "",
+        clientId: Number(params.get("client")) || null,
         client: selection.data?.for.name ?? lead?.name ?? lead?.telegram ?? "",
         contract: "service",
         levyApplies: true,
