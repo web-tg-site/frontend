@@ -39,12 +39,15 @@ import { SettingsTabs } from "@/widgets/settings-tabs";
 /** Создание и правка фонда */
 const FundDialog = ({
     fund,
+    canOffbook,
     onClose,
 }: {
     fund?: Fund;
+    canOffbook: boolean;
     onClose: () => void;
 }) => {
     const [name, setName] = useState(fund?.name ?? "");
+    const [offbook, setOffbook] = useState(false);
     const [description, setDescription] = useState(fund?.description ?? "");
     const [showErrors, setShowErrors] = useState(false);
     const save = useCrmAction(crmApi.saveFund, {
@@ -67,6 +70,7 @@ const FundDialog = ({
                     id: fund?.id,
                     name: name.trim(),
                     description: description.trim(),
+                    ...(!fund && { offbook }),
                 });
             }}
             onClose={onClose}
@@ -85,6 +89,38 @@ const FundDialog = ({
                     }
                 />
             </AdminField>
+            {!fund && canOffbook && (
+                <AdminField
+                    label="Из каких денег"
+                    as="div"
+                    hint={
+                        offbook
+                            ? "Фонд, его пополнения и расходы видят только те, кому открыты карта и USDT. Бухгалтеры его не увидят"
+                            : "Фонд видят все, кто работает с фондами, в том числе бухгалтеры"
+                    }
+                >
+                    <div className="flex w-fit gap-1 rounded-full bg-surface-2 p-1">
+                        {[
+                            { value: false, label: "Деньги ИП" },
+                            { value: true, label: "Карта и USDT" },
+                        ].map((item) => (
+                            <button
+                                key={item.label}
+                                type="button"
+                                onClick={() => setOffbook(item.value)}
+                                className={cn(
+                                    "cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                                    offbook === item.value
+                                        ? "bg-ink text-card"
+                                        : "text-muted hover:text-ink",
+                                )}
+                            >
+                                {item.label}
+                            </button>
+                        ))}
+                    </div>
+                </AdminField>
+            )}
             <AdminField label="Для чего, необязательно">
                 <AdminTextarea
                     rows={3}
@@ -408,8 +444,15 @@ export const AdminFunds = () => {
                                             <PiggyBank size={20} />
                                         </span>
                                         <div className="min-w-0 flex-1">
-                                            <h3 className="truncate text-[17px] font-semibold text-ink">
-                                                {fund.name}
+                                            <h3 className="flex items-center gap-2 text-[17px] font-semibold text-ink">
+                                                <span className="truncate">
+                                                    {fund.name}
+                                                </span>
+                                                {fund.offbook && (
+                                                    <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
+                                                        Карта и USDT
+                                                    </span>
+                                                )}
                                             </h3>
                                             <p className="line-clamp-2 text-[13px] text-muted">
                                                 {fund.archived
@@ -571,7 +614,11 @@ export const AdminFunds = () => {
             )}
 
             {dialog?.type === "fund" && (
-                <FundDialog fund={dialog.fund} onClose={close} />
+                <FundDialog
+                    fund={dialog.fund}
+                    canOffbook={data?.canOffbook ?? false}
+                    onClose={close}
+                />
             )}
             {dialog?.type === "move" && data && (
                 <MoveDialog

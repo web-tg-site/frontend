@@ -273,6 +273,7 @@ export const crmApi = {
         name: string;
         description?: string;
         archived?: boolean;
+        offbook?: boolean;
     }) =>
         send(id ? "put" : "post", `/finance/funds${id ? `/${id}` : ""}`, data),
     deleteFund: (id: number) => send("delete", `/finance/funds/${id}`),

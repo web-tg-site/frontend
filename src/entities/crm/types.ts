@@ -180,6 +180,8 @@ export interface Fund {
     name: string;
     description: string | null;
     archived: boolean;
+    /** Фонд из денег с карты и USDT: виден только тем, кому они открыты */
+    offbook: boolean;
     deposited: number;
     spent: number;
     balance: number;
@@ -187,6 +189,8 @@ export interface Fund {
 
 export interface FundsResponse {
     canManage: boolean;
+    /** Можно завести фонд из денег с карты и USDT */
+    canOffbook: boolean;
     /** Свободно на счёте: пришло минус выплаты, расходы со счёта и фонды */
     freeCash: number;
     funds: Fund[];
