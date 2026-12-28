@@ -154,7 +154,7 @@ const PayMethodTiles = ({
                         "flex cursor-pointer items-center gap-3 rounded-[16px] border-2 px-4 py-3 text-left transition duration-200 active:scale-[0.98]",
                         active
                             ? "border-accent bg-accent-soft"
-                            : "border-transparent bg-card hover:border-line",
+                            : "border-transparent bg-surface-2 hover:border-line",
                     )}
                 >
                     <span
