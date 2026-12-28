@@ -247,12 +247,18 @@ export const ClientDialog = ({
                                 <AdminIconButton
                                     label={
                                         item.isPrimary
-                                            ? "Основной контакт"
+                                            ? "Основной контакт. Нажмите, чтобы снять"
                                             : "Сделать основным"
+                                    }
+                                    aria-pressed={item.isPrimary}
+                                    className={
+                                        item.isPrimary
+                                            ? "bg-accent! text-white! hover:bg-accent! hover:opacity-90"
+                                            : undefined
                                     }
                                     onClick={() =>
                                         patchContact(item.key, {
-                                            isPrimary: true,
+                                            isPrimary: !item.isPrimary,
                                         })
                                     }
                                 >
