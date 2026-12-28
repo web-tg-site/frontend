@@ -155,7 +155,8 @@ export const useExpenseForm = ({
                         value={fundId}
                         options={openFunds.map((item) => ({
                             value: item.id,
-                            label: `${item.name} · ${format.rub(item.balance)}`,
+                            label: item.name,
+                            description: `Остаток ${format.rub(item.balance)}`,
                             keywords: item.name.toLowerCase(),
                         }))}
                         onChange={(value) =>

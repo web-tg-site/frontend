@@ -169,10 +169,23 @@ const useIncomeForm = (onDone: () => void) => {
                     }
                     disabled={!clientId}
                     isLoading={clientId !== null && client.isLoading}
+                    isSearchable
                     value={dealId}
                     options={campaigns.map((item) => ({
                         value: item.id,
-                        label: `${item.name} · №${item.id} · ${format.rub(item.total)}`,
+                        label: item.name,
+                        description: [
+                            `№${item.id}`,
+                            ...(item.total ? [format.rub(item.total)] : []),
+                            item.clientDebt > 0
+                                ? `должен ${format.rub(item.clientDebt)}`
+                                : item.total
+                                  ? "оплачена"
+                                  : "сумма не указана",
+                        ].join(" · "),
+                        keywords: `${item.id} ${item.client} ${item.placements
+                            .map((placement) => placement.channelName)
+                            .join(" ")}`.toLowerCase(),
                     }))}
                     onChange={(value) =>
                         pickDeal(value === null ? null : Number(value))

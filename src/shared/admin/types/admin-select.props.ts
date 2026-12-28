@@ -4,6 +4,10 @@ export interface AdminSelectOption {
     value: string | number;
     label: ReactNode;
     keywords?: string; // 👈 Поле для поиска (например, "дом главная home")
+    /** Вторая строка под названием: юрлицо, ИНН, сумма */
+    description?: string;
+    /** Слева от названия: аватар или иконка */
+    icon?: ReactNode;
 }
 
 export interface AdminSelectProps {

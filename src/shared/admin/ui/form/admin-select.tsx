@@ -1,16 +1,39 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import {
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type KeyboardEvent,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Loader2, X, Search as SearchIcon } from "lucide-react";
+import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/shared/utils";
-import { AdminSelectProps } from "../../types/admin-select.props";
+import type {
+    AdminSelectOption,
+    AdminSelectProps,
+} from "../../types/admin-select.props";
+
+const textOf = (option?: AdminSelectOption) =>
+    option
+        ? typeof option.label === "string"
+            ? option.label
+            : String(option.value)
+        : "";
+
+/** Совпадение с поиском по названию, второй строке и ключевым словам */
+const matches = (option: AdminSelectOption, query: string) =>
+    [textOf(option), option.description ?? "", option.keywords ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
 
 /**
- * RU: Выпадающий список админки. Варианты: standard, alternative.
- * RU: Опционально: поиск (isSearchable), загрузка (isLoading), очистка значения.
- * EN: Admin dropdown select. Variants: standard, alternative.
- * EN: Optional features: search (isSearchable), loading state, and clear action.
+ * RU: Выпадающий список админки. С isSearchable поиск идёт прямо в поле:
+ * RU: начинаете печатать — список сужается, стрелки и Enter выбирают.
+ * RU: Внизу экрана список открывается вверх.
  */
 export const AdminSelect = ({
     value,
@@ -25,30 +48,49 @@ export const AdminSelect = ({
     isSearchable = false,
 }: AdminSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
-    // Внизу экрана список открывается вверх, иначе его не видно
     const [dropUp, setDropUp] = useState(false);
-    const [searchQuery, setSearchQuery] = useState("");
+    const [query, setQuery] = useState("");
+    const [active, setActive] = useState(0);
     const containerRef = useRef<HTMLDivElement>(null);
-    const searchInputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const listId = useId();
 
-    // Находим выбранный лейбл (сравниваем как строки, чтобы избежать проблем '1' != 1)
-    const selectedOption = options.find(
-        (opt) => String(opt.value) === String(value),
+    const selected = options.find(
+        (option) => String(option.value) === String(value),
     );
-    const selectedLabel = selectedOption?.label;
+    const isDisabled = disabled || isLoading;
+    const hasValue = value !== null && value !== "";
+
+    const filtered = useMemo(() => {
+        const needle = query.trim().toLowerCase();
+        return needle
+            ? options.filter((option) => matches(option, needle))
+            : options;
+    }, [options, query]);
 
     const close = () => {
         setIsOpen(false);
-        setSearchQuery("");
+        setQuery("");
     };
 
-    // Закрытие при клике вне компонента
+    const open = () => {
+        if (isDisabled || isOpen) return;
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect) {
+            const below = window.innerHeight - rect.bottom;
+            setDropUp(below < 360 && rect.top > below);
+        }
+        const index = filtered.findIndex(
+            (option) => String(option.value) === String(value),
+        );
+        setActive(Math.max(0, index));
+        setIsOpen(true);
+    };
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(event.target as Node)
-            ) {
+            if (!containerRef.current?.contains(event.target as Node)) {
                 close();
             }
         };
@@ -57,118 +99,142 @@ export const AdminSelect = ({
             document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Фокус на поиск при открытии
+    // Подсвеченный вариант всегда виден в списке
     useEffect(() => {
-        if (!isOpen || !isSearchable) return;
-        const id = setTimeout(() => searchInputRef.current?.focus(), 50);
-        return () => clearTimeout(id);
-    }, [isOpen, isSearchable]);
+        if (!isOpen) return;
+        listRef.current
+            ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
+            ?.scrollIntoView({ block: "nearest" });
+    }, [active, isOpen]);
 
-    const handleSelect = (val: string | number) => {
-        onChange(val);
+    const pick = (option: AdminSelectOption) => {
+        onChange(option.value);
         close();
+        inputRef.current?.blur();
     };
 
-    const toggleOpen = () => {
-        if (isDisabled) return;
-        if (isOpen) {
+    const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!isOpen) return open();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            setActive((current) =>
+                filtered.length
+                    ? (current + step + filtered.length) % filtered.length
+                    : 0,
+            );
+        } else if (event.key === "Enter") {
+            event.preventDefault();
+            if (!isOpen) return open();
+            if (filtered[active]) pick(filtered[active]);
+        } else if (event.key === "Escape") {
             close();
-            return;
+            inputRef.current?.blur();
+        } else if (event.key === "Tab") {
+            close();
         }
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (rect) {
-            const below = window.innerHeight - rect.bottom;
-            setDropUp(below < 420 && rect.top > below);
-        }
-        setIsOpen(true);
     };
-
-    const handleClear = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        onChange(null);
-    };
-
-    // Логика фильтрации
-    const filteredOptions = useMemo(() => {
-        if (!searchQuery) return options;
-        const lowerQuery = searchQuery.toLowerCase();
-
-        return options.filter((option) => {
-            // 1. Поиск по скрытым ключевым словам (если есть)
-            if (option.keywords && option.keywords.includes(lowerQuery))
-                return true;
-
-            // 2. Поиск по значению (value)
-            if (String(option.value).toLowerCase().includes(lowerQuery))
-                return true;
-
-            // 3. Поиск по Label (ТОЛЬКО ЕСЛИ ЭТО СТРОКА)
-            if (typeof option.label === "string") {
-                return option.label.toLowerCase().includes(lowerQuery);
-            }
-
-            return false;
-        });
-    }, [options, searchQuery]);
 
     const isAlternative = variant === "alternative";
-    const bgColor = isAlternative
-        ? "bg-card border-line-soft"
-        : "bg-surface-2 border-transparent";
-    const radius = isAlternative ? "rounded-[16px]" : "rounded-xl";
-    const triggerRadius = cn(radius, isOpen && "border-ink bg-card");
-    const isDisabled = disabled || isLoading;
+    const field = cn(
+        "flex w-full items-center gap-2 border px-4 py-3 text-sm font-medium transition-all duration-200 lg:px-5 lg:py-3.5 lg:text-base",
+        isAlternative
+            ? "rounded-[16px] border-line-soft bg-card"
+            : "rounded-xl border-transparent bg-surface-2",
+        isOpen ? "border-ink bg-card" : !isDisabled && "hover:bg-surface-3",
+        error && !isOpen && "border-danger/40 bg-danger-soft",
+        isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+    );
 
     return (
         <div
             ref={containerRef}
-            className={cn("w-full flex flex-col relative", className)}
+            className={cn("relative flex w-full flex-col", className)}
         >
-            {/* --- ТРИГГЕР (Кнопка открытия) --- */}
             <div
-                onClick={toggleOpen}
-                className={cn(
-                    "w-full flex items-center justify-between outline-none transition-all duration-200 select-none",
-                    "text-sm lg:text-base font-medium",
-                    "px-4 py-3 lg:px-5 lg:py-3.5",
-                    "border",
-                    bgColor,
-                    !isOpen &&
-                        !isDisabled &&
-                        (isAlternative
-                            ? "hover:bg-surface-3"
-                            : "hover:bg-surface-3"),
-                    triggerRadius,
-                    error && "border-danger/40 bg-danger-soft",
-                    isDisabled
-                        ? "opacity-50 cursor-not-allowed"
-                        : "cursor-pointer",
-                )}
+                className={field}
+                onClick={() => {
+                    if (isSearchable) {
+                        inputRef.current?.focus();
+                        open();
+                    } else if (isOpen) close();
+                    else open();
+                }}
+                onKeyDown={isSearchable ? undefined : onKeyDown}
+                tabIndex={isSearchable || isDisabled ? undefined : 0}
+                role={isSearchable ? undefined : "combobox"}
+                aria-expanded={isOpen}
+                aria-controls={listId}
             >
-                <span
-                    className={cn(
-                        !selectedLabel ? "text-muted" : "text-ink",
-                        "truncate pr-2",
-                    )}
-                >
-                    {isLoading ? "Загрузка..." : selectedLabel || placeholder}
-                </span>
-
-                <div className="flex items-center gap-2 shrink-0">
-                    {/* Показываем крестик очистки, если есть значение */}
-                    {value !== null &&
-                        value !== "" &&
-                        !isLoading &&
-                        !disabled && (
-                            <div
-                                onClick={handleClear}
-                                className="p-0.5 rounded-full hover:bg-surface-2 text-muted hover:text-ink transition-colors cursor-pointer"
-                            >
-                                <X size={16} />
-                            </div>
+                {isSearchable && (
+                    <Search
+                        size={16}
+                        className={cn(
+                            "shrink-0 transition-colors",
+                            isOpen ? "text-ink" : "text-subtle",
                         )}
+                    />
+                )}
+                {!isSearchable && selected?.icon && (
+                    <span className="shrink-0">{selected.icon}</span>
+                )}
+
+                {isSearchable ? (
+                    <input
+                        ref={inputRef}
+                        role="combobox"
+                        aria-expanded={isOpen}
+                        aria-autocomplete="list"
+                        aria-controls={listId}
+                        disabled={isDisabled}
+                        value={isOpen ? query : textOf(selected)}
+                        placeholder={
+                            isLoading
+                                ? "Загрузка..."
+                                : isOpen && selected
+                                  ? textOf(selected)
+                                  : placeholder
+                        }
+                        onFocus={open}
+                        onChange={(event) => {
+                            setQuery(event.target.value);
+                            setActive(0);
+                            if (!isOpen) open();
+                        }}
+                        onKeyDown={onKeyDown}
+                        className="min-w-0 flex-1 truncate bg-transparent text-ink outline-none placeholder:text-muted disabled:cursor-not-allowed"
+                    />
+                ) : (
+                    <span
+                        className={cn(
+                            "min-w-0 flex-1 truncate",
+                            selected ? "text-ink" : "text-muted",
+                        )}
+                    >
+                        {isLoading
+                            ? "Загрузка..."
+                            : (selected?.label ?? placeholder)}
+                    </span>
+                )}
+
+                <span className="flex shrink-0 items-center gap-1.5">
+                    {hasValue && !isDisabled && (
+                        <button
+                            type="button"
+                            aria-label="Очистить"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                onChange(null);
+                                setQuery("");
+                            }}
+                            className="grid h-6 w-6 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                        >
+                            <X size={15} />
+                        </button>
+                    )}
                     {isLoading ? (
-                        <Loader2 size={16} className="text-ink animate-spin" />
+                        <Loader2 size={16} className="animate-spin text-ink" />
                     ) : (
                         <ChevronDown
                             size={16}
@@ -178,70 +244,100 @@ export const AdminSelect = ({
                             )}
                         />
                     )}
-                </div>
+                </span>
             </div>
 
-            {/* --- ВЫПАДАЮЩИЙ СПИСОК --- */}
             <AnimatePresence>
                 {isOpen && !isDisabled && (
                     <motion.div
-                        key="dropdown-list" // ✅ Уникальный ключ для анимации
-                        initial={{ opacity: 0, y: dropUp ? 10 : -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: dropUp ? 10 : -10 }}
-                        transition={{ duration: 0.15 }}
+                        key="dropdown-list"
+                        initial={{
+                            opacity: 0,
+                            y: dropUp ? 8 : -8,
+                            scale: 0.98,
+                        }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: dropUp ? 8 : -8, scale: 0.98 }}
+                        transition={{ duration: 0.14 }}
                         className={cn(
-                            "absolute left-0 w-full z-50 overflow-hidden",
-                            dropUp ? "bottom-full mb-1.5" : "top-full mt-1.5",
-                            "rounded-2xl border border-line-soft bg-card shadow-float",
+                            "absolute left-0 z-50 w-full overflow-hidden rounded-[18px] border border-line-soft bg-card shadow-float",
+                            dropUp
+                                ? "bottom-full mb-2 origin-bottom"
+                                : "top-full mt-2 origin-top",
                         )}
                     >
-                        {/* Поле поиска (если включено) */}
-                        {isSearchable && (
-                            <div className="px-3 py-2 border-b border-line sticky top-0 bg-inherit z-10">
-                                <div className="relative">
-                                    <SearchIcon
-                                        size={14}
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                                    />
-                                    <input
-                                        ref={searchInputRef}
-                                        type="text"
-                                        placeholder="Поиск..."
-                                        value={searchQuery}
-                                        onChange={(e) =>
-                                            setSearchQuery(e.target.value)
+                        <div
+                            ref={listRef}
+                            id={listId}
+                            role="listbox"
+                            className="custom-scrollbar flex max-h-80 flex-col gap-0.5 overflow-y-auto p-1.5"
+                        >
+                            {filtered.map((option, index) => {
+                                const isSelected =
+                                    String(value) === String(option.value);
+                                return (
+                                    <div
+                                        key={`${option.value}_${index}`}
+                                        data-index={index}
+                                        role="option"
+                                        aria-selected={isSelected}
+                                        onMouseDown={(event) =>
+                                            event.preventDefault()
                                         }
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="w-full bg-surface-2 rounded-lg py-1.5 pl-9 pr-3 text-sm text-ink placeholder-subtle outline-none focus:bg-surface-2 transition-colors"
-                                    />
-                                </div>
-                            </div>
-                        )}
+                                        onMouseEnter={() => setActive(index)}
+                                        onClick={() => pick(option)}
+                                        className={cn(
+                                            "flex cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2.5 transition-colors duration-150",
+                                            index === active
+                                                ? "bg-surface-2"
+                                                : "bg-transparent",
+                                        )}
+                                    >
+                                        {option.icon && (
+                                            <span className="shrink-0">
+                                                {option.icon}
+                                            </span>
+                                        )}
+                                        <span className="min-w-0 flex-1">
+                                            <span
+                                                className={cn(
+                                                    "block truncate text-sm lg:text-[15px]",
+                                                    isSelected
+                                                        ? "font-semibold text-accent"
+                                                        : "font-medium text-ink",
+                                                )}
+                                            >
+                                                {option.label}
+                                            </span>
+                                            {option.description && (
+                                                <span className="block truncate text-xs text-muted">
+                                                    {option.description}
+                                                </span>
+                                            )}
+                                        </span>
+                                        {isSelected && (
+                                            <Check
+                                                size={16}
+                                                className="shrink-0 text-accent"
+                                            />
+                                        )}
+                                    </div>
+                                );
+                            })}
 
-                        <div className="max-h-90 overflow-y-auto custom-scrollbar flex flex-col">
-                            {filteredOptions.map((option, index) => (
-                                <div
-                                    // ✅ ИСПРАВЛЕНИЕ: Используем комбинацию value и index для уникальности
-                                    key={`${option.value}_${index}`}
-                                    onClick={() => handleSelect(option.value)}
-                                    className={cn(
-                                        "px-4 py-3 cursor-pointer text-sm lg:text-base transition-colors duration-200 border-b border-line last:border-0",
-                                        "text-muted",
-                                        "hover:bg-surface-2 hover:text-ink",
-                                        // Приведение к строке для корректного сравнения
-                                        String(value) ===
-                                            String(option.value) &&
-                                            "bg-accent-soft text-accent font-medium",
+                            {filtered.length === 0 && (
+                                <div className="px-4 py-6 text-center text-sm text-muted">
+                                    Ничего не нашли
+                                    {query && (
+                                        <>
+                                            {" "}
+                                            по «
+                                            <b className="font-medium text-ink">
+                                                {query}
+                                            </b>
+                                            »
+                                        </>
                                     )}
-                                >
-                                    {option.label}
-                                </div>
-                            ))}
-
-                            {filteredOptions.length === 0 && (
-                                <div className="px-4 py-6 text-muted text-sm text-center">
-                                    Ничего не найдено
                                 </div>
                             )}
                         </div>
@@ -249,17 +345,16 @@ export const AdminSelect = ({
                 )}
             </AnimatePresence>
 
-            {/* --- СООБЩЕНИЕ ОБ ОШИБКЕ --- */}
             <AnimatePresence>
                 {error && (
                     <motion.div
-                        key="error-message" // ✅ Уникальный ключ для анимации
+                        key="error-message"
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <p className="pt-1.5 text-xs text-danger font-medium ml-1 px-4">
+                        <p className="ml-1 px-4 pt-1.5 text-xs font-medium text-danger">
                             {error}
                         </p>
                     </motion.div>

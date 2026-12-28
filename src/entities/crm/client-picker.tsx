@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminSelect } from "@/shared/admin";
+import { AdminAvatar, AdminSelect } from "@/shared/admin";
 import { useClients } from "./api";
 
 export interface ClientChoice {
@@ -24,13 +24,23 @@ export const ClientPicker = ({
         <AdminSelect
             isSearchable
             isLoading={isLoading}
-            placeholder="Выберите клиента из базы"
+            placeholder="Название, юрлицо или ИНН"
             value={value.clientId}
             options={clients.map((client) => ({
                 value: client.id,
-                label: client.legalName
-                    ? `${client.name} · ${client.legalName}`
-                    : client.name,
+                label: client.name,
+                description:
+                    [client.legalName, client.taxId && `ИНН ${client.taxId}`]
+                        .filter(Boolean)
+                        .join(" · ") || undefined,
+                icon: (
+                    <AdminAvatar
+                        photoUrl={client.avatar}
+                        name={client.name}
+                        size={30}
+                        letters={1}
+                    />
+                ),
                 keywords:
                     `${client.name} ${client.legalName ?? ""} ${client.taxId ?? ""}`.toLowerCase(),
             }))}
