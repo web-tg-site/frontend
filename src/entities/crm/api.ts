@@ -17,6 +17,8 @@ import type {
     Deal,
     DealPayload,
     FinanceOverview,
+    FundHistoryItem,
+    FundsResponse,
     FinanceRate,
     FinanceSettings,
     Lead,
@@ -119,6 +121,27 @@ export const useFinance = (period: ReportPeriodState) =>
             get<FinanceOverview>("/finance", toReportPeriodParams(period)),
         placeholderData: keepPreviousData,
         staleTime: 0,
+    });
+
+export const useFunds = () =>
+    useQuery({
+        queryKey: [CRM_KEY, "funds"],
+        queryFn: async () =>
+            (await $apiAdmin.get<FundsResponse>("/finance/funds")).data,
+    });
+
+export const useFundHistory = (id: number | null) =>
+    useQuery({
+        queryKey: [CRM_KEY, "funds", id],
+        enabled: id !== null,
+        queryFn: async () =>
+            (
+                await $apiAdmin.get<{
+                    id: number;
+                    name: string;
+                    items: FundHistoryItem[];
+                }>(`/finance/funds/${id}`)
+            ).data,
     });
 
 export const useFinanceSettings = () =>
@@ -233,12 +256,37 @@ export const crmApi = {
         spentAt: string;
         dealId?: number | null;
         note?: string;
+        fundId?: number | null;
+        payeeId?: number | null;
+        payeeName?: string;
     }) =>
         send(
             id ? "put" : "post",
             `/finance/expenses${id ? `/${id}` : ""}`,
             data,
         ),
+    saveFund: ({
+        id,
+        ...data
+    }: {
+        id?: number;
+        name: string;
+        description?: string;
+        archived?: boolean;
+    }) =>
+        send(id ? "put" : "post", `/finance/funds${id ? `/${id}` : ""}`, data),
+    deleteFund: (id: number) => send("delete", `/finance/funds/${id}`),
+    moveFund: ({
+        id,
+        ...data
+    }: {
+        id: number;
+        amount: number;
+        movedAt: string;
+        note?: string;
+    }) => send("post", `/finance/funds/${id}/moves`, data),
+    deleteFundMove: ({ id, moveId }: { id: number; moveId: number }) =>
+        send("delete", `/finance/funds/${id}/moves/${moveId}`),
     deleteExpense: (id: number) => send("delete", `/finance/expenses/${id}`),
     saveRate: (
         data: Omit<FinanceRate, "id" | "validFrom"> & { month: string },

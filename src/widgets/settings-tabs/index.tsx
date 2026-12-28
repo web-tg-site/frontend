@@ -24,6 +24,12 @@ const TABS: {
         label: "Ставки",
         isOpen: ({ access }) => access.includes("finance"),
     },
+    {
+        href: "/admin/finance/funds",
+        label: "Фонды",
+        // Фондами управляют суперадмин и бухгалтеры
+        isOpen: ({ type }) => type === "founder" || type === "accountant",
+    },
 ];
 
 /** Вкладки настроек: состав зависит от роли. */

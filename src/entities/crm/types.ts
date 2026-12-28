@@ -166,6 +166,42 @@ export interface FinanceExpense {
     dealId: number | null;
     dealClient: string | null;
     note: string | null;
+    /** Из какого фонда; пусто — со счёта */
+    fundId: number | null;
+    fundName: string | null;
+    /** Кому заплатили */
+    payeeId: number | null;
+    payeeName: string | null;
+}
+
+/** Фонд: деньги, отложенные под цель */
+export interface Fund {
+    id: number;
+    name: string;
+    description: string | null;
+    archived: boolean;
+    deposited: number;
+    spent: number;
+    balance: number;
+}
+
+export interface FundsResponse {
+    canManage: boolean;
+    /** Свободно на счёте: пришло минус выплаты, расходы со счёта и фонды */
+    freeCash: number;
+    funds: Fund[];
+}
+
+export interface FundHistoryItem {
+    key: string;
+    moveId?: number;
+    expenseId?: number;
+    kind: "deposit" | "withdraw" | "expense";
+    title: string;
+    subtitle?: string;
+    amount: number;
+    day: string;
+    note: string | null;
 }
 
 export interface FinanceOverview {
@@ -178,6 +214,14 @@ export interface FinanceOverview {
     ratesMissing: boolean;
     pending: { fromClients: number; clientsCount: number; toChannels: number };
     expenses: FinanceExpense[];
+    freeCash: number;
+    funds: {
+        id: number;
+        name: string;
+        balance: number;
+        added: number;
+        spent: number;
+    }[];
     payments: {
         id: number;
         dealId: number;

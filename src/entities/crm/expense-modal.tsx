@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
     AdminField,
     AdminInput,
     AdminModal,
+    AdminSegmentedControl,
+    AdminSelect,
     AdminTextarea,
 } from "@/shared/admin";
 import { todayMskIso } from "@/shared/lib/report-period";
@@ -14,7 +16,8 @@ import {
     parseRubles,
     toRublesInput,
 } from "@/shared/utils";
-import { crmApi, useCrmAction } from "./api";
+import { crmApi, useCrmAction, useFunds, useManagers } from "./api";
+import * as format from "./format";
 import type { FinanceExpense } from "./types";
 
 const COMMON_CATEGORIES = [
@@ -26,43 +29,84 @@ const COMMON_CATEGORIES = [
     "Прочее",
 ];
 
-/** Расход компании или, если передан dealId, прямой расход сделки. */
-export const ExpenseModal = ({
+/** Получатель не из CRM: имя вписывают руками */
+const OTHER_PAYEE = "other";
+
+type Source = "account" | "fund";
+
+/**
+ * Поля и отправка расхода. Общий расход может идти со счёта или из фонда
+ * и иметь получателя: сотрудника из CRM или человека, которого там нет.
+ */
+export const useExpenseForm = ({
     expense,
     dealId = expense?.dealId ?? null,
     categories = [],
-    switcher,
-    onClose,
+    onDone,
 }: {
-    /** Переключатель «Поступление / Расход» над полями */
-    switcher?: ReactNode;
     expense?: FinanceExpense;
     dealId?: number | null;
     /** Категории, которыми уже пользовались. */
     categories?: string[];
-    onClose: () => void;
+    onDone: () => void;
 }) => {
     const [title, setTitle] = useState(expense?.title ?? "");
     const [category, setCategory] = useState(expense?.category ?? "");
     const [amount, setAmount] = useState(toRublesInput(expense?.amount));
     const [spentAt, setSpentAt] = useState(expense?.day ?? todayMskIso());
     const [note, setNote] = useState(expense?.note ?? "");
+    const [source, setSource] = useState<Source>(
+        expense?.fundId ? "fund" : "account",
+    );
+    const [fundId, setFundId] = useState<number | null>(
+        expense?.fundId ?? null,
+    );
+    const [payeeId, setPayeeId] = useState<number | null>(
+        expense?.payeeId ?? null,
+    );
+    const [payeeName, setPayeeName] = useState(
+        expense && !expense.payeeId ? (expense.payeeName ?? "") : "",
+    );
+    const [typingPayee, setTypingPayee] = useState(Boolean(payeeName));
     const [showErrors, setShowErrors] = useState(false);
 
+    const general = dealId === null;
+    const funds = useFunds();
+    const people = useManagers(general);
+    const openFunds = (funds.data?.funds ?? []).filter(
+        (fund) => !fund.archived || fund.id === fundId,
+    );
+    const fund = openFunds.find((item) => item.id === fundId);
+    // Свой прежний расход из этого фонда уже вычтен из остатка
+    const available =
+        (fund?.balance ?? 0) +
+        (expense && expense.fundId === fundId ? expense.amount : 0);
+
     const save = useCrmAction(crmApi.saveExpense, {
-        success: expense ? "Расход изменён" : "Расход добавлен",
+        success: expense ? "Расход изменён" : "Расход записан",
         silentError: true,
-        onDone: onClose,
+        onDone,
     });
 
     const kopecks = parseRubles(amount);
     const amountOk = kopecks !== null && kopecks > 0;
+    const fundOk = source === "account" || fundId !== null;
     const error = (ok: unknown, text: string) =>
         showErrors && !ok ? text : undefined;
 
+    const pickPayee = (value: string | number | null) => {
+        const other = value === OTHER_PAYEE;
+        setTypingPayee(other);
+        setPayeeId(value === null || other ? null : Number(value));
+        if (!other) setPayeeName("");
+        // Выплата человеку — чаще всего зарплата
+        if (value !== null && !title.trim()) setTitle("Зарплата");
+        if (value !== null && !category.trim()) setCategory("Зарплаты");
+    };
+
     const submit = () => {
         setShowErrors(true);
-        if (!title.trim() || !amountOk || !spentAt) return;
+        if (!title.trim() || !amountOk || !spentAt || !fundOk) return;
         save.mutate({
             id: expense?.id,
             title: title.trim(),
@@ -71,31 +115,91 @@ export const ExpenseModal = ({
             spentAt,
             dealId,
             note: note.trim(),
+            fundId: general && source === "fund" ? fundId : null,
+            payeeId: general ? payeeId : null,
+            payeeName: general && typingPayee ? payeeName.trim() : "",
         });
     };
 
-    return (
-        <AdminModal
-            isOpen
-            title={
-                expense
-                    ? "Изменить расход"
-                    : dealId
-                      ? "Расход по РК"
-                      : switcher
-                        ? "Новая операция"
-                        : "Новый расход"
-            }
-            error={getErrorMessage(save.error)}
-            loading={save.isPending}
-            confirmText={switcher ? "Записать расход" : undefined}
-            onConfirm={submit}
-            onClose={onClose}
-        >
-            {switcher}
+    const body = (
+        <>
+            {general && (
+                <AdminField label="Откуда платим" as="div">
+                    <AdminSegmentedControl<Source>
+                        aria-label="Откуда платим"
+                        tone="muted"
+                        value={source}
+                        onChange={setSource}
+                        options={[
+                            { value: "account", label: "Со счёта" },
+                            { value: "fund", label: "Из фонда" },
+                        ]}
+                    />
+                </AdminField>
+            )}
+            {general && source === "fund" && (
+                <AdminField
+                    label="Фонд"
+                    as="div"
+                    hint={
+                        fund
+                            ? `В фонде ${format.rub(available)}`
+                            : !funds.isLoading && !openFunds.length
+                              ? "Фондов пока нет: их создают в настройках, вкладка «Фонды»"
+                              : undefined
+                    }
+                >
+                    <AdminSelect
+                        placeholder="Выберите фонд"
+                        isLoading={funds.isLoading}
+                        value={fundId}
+                        options={openFunds.map((item) => ({
+                            value: item.id,
+                            label: `${item.name} · ${format.rub(item.balance)}`,
+                            keywords: item.name.toLowerCase(),
+                        }))}
+                        onChange={(value) =>
+                            setFundId(value === null ? null : Number(value))
+                        }
+                        error={error(fundOk, "Выберите фонд")}
+                    />
+                </AdminField>
+            )}
+            {general && (
+                <AdminField label="Кому, необязательно" as="div">
+                    <AdminSelect
+                        placeholder="Сотрудник или другой человек"
+                        isLoading={people.isLoading}
+                        value={typingPayee ? OTHER_PAYEE : payeeId}
+                        options={[
+                            {
+                                value: OTHER_PAYEE,
+                                label: "Нет в CRM, впишу имя",
+                            },
+                            ...(people.data ?? []).map((person) => ({
+                                value: person.id,
+                                label: person.name,
+                                keywords: person.name.toLowerCase(),
+                            })),
+                        ]}
+                        onChange={pickPayee}
+                    />
+                    {typingPayee && (
+                        <AdminInput
+                            autoFocus
+                            placeholder="Имя, например Вася, дизайнер"
+                            maxLength={200}
+                            value={payeeName}
+                            onChange={(event) =>
+                                setPayeeName(event.target.value)
+                            }
+                        />
+                    )}
+                </AdminField>
+            )}
             <AdminField label="Название">
                 <AdminInput
-                    autoFocus
+                    autoFocus={!general}
                     placeholder="Например, дизайн креативов"
                     maxLength={200}
                     value={title}
@@ -103,24 +207,31 @@ export const ExpenseModal = ({
                     error={error(title.trim(), "Укажите название")}
                 />
             </AdminField>
-            <AdminField label="Сумма, ₽">
-                <AdminInput
-                    inputMode="decimal"
-                    placeholder="35 000"
-                    value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
-                    error={error(amountOk, "Укажите сумму больше нуля")}
-                />
-            </AdminField>
-            <AdminField label="Дата">
-                <AdminInput
-                    type="date"
-                    max={todayMskIso()}
-                    value={spentAt}
-                    onChange={(event) => setSpentAt(event.target.value)}
-                    error={error(spentAt, "Укажите дату")}
-                />
-            </AdminField>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <AdminField label="Сумма, ₽">
+                    <AdminInput
+                        inputMode="decimal"
+                        placeholder="35 000"
+                        value={amount}
+                        onChange={(event) => setAmount(event.target.value)}
+                        error={
+                            error(amountOk, "Сумма больше нуля") ??
+                            (fund && kopecks !== null && kopecks > available
+                                ? `В фонде только ${format.rub(available)}`
+                                : undefined)
+                        }
+                    />
+                </AdminField>
+                <AdminField label="Дата">
+                    <AdminInput
+                        type="date"
+                        max={todayMskIso()}
+                        value={spentAt}
+                        onChange={(event) => setSpentAt(event.target.value)}
+                        error={error(spentAt, "Укажите дату")}
+                    />
+                </AdminField>
+            </div>
             <AdminField label="Категория, необязательно">
                 <AdminInput
                     placeholder="Выберите или впишите свою"
@@ -129,7 +240,7 @@ export const ExpenseModal = ({
                     onChange={(event) => setCategory(event.target.value)}
                 />
             </AdminField>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="-mt-2 flex flex-wrap gap-1.5">
                 {[...new Set([...COMMON_CATEGORIES, ...categories])].map(
                     (item) => (
                         <button
@@ -150,12 +261,58 @@ export const ExpenseModal = ({
             </div>
             <AdminField label="Комментарий, необязательно">
                 <AdminTextarea
-                    rows={3}
+                    rows={2}
                     maxLength={500}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                 />
             </AdminField>
+        </>
+    );
+
+    return {
+        body,
+        submit,
+        pending: save.isPending,
+        error: getErrorMessage(save.error),
+    };
+};
+
+/** Расход компании или, если передан dealId, прямой расход РК. */
+export const ExpenseModal = ({
+    expense,
+    dealId = expense?.dealId ?? null,
+    categories = [],
+    onClose,
+}: {
+    expense?: FinanceExpense;
+    dealId?: number | null;
+    categories?: string[];
+    onClose: () => void;
+}) => {
+    const form = useExpenseForm({
+        expense,
+        dealId,
+        categories,
+        onDone: onClose,
+    });
+
+    return (
+        <AdminModal
+            isOpen
+            title={
+                expense
+                    ? "Изменить расход"
+                    : dealId
+                      ? "Расход по РК"
+                      : "Новый расход"
+            }
+            error={form.error}
+            loading={form.pending}
+            onConfirm={form.submit}
+            onClose={onClose}
+        >
+            {form.body}
         </AdminModal>
     );
 };

@@ -145,6 +145,32 @@ export const AdminFinance = () => {
                         />
                     </div>
 
+                    {data.funds.length > 0 && (
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <AdminMetricCard
+                                label="Свободно на счёте"
+                                value={format.rub(data.freeCash)}
+                                hint="Не разложено по фондам"
+                            />
+                            {data.funds.map((fund) => (
+                                <AdminMetricCard
+                                    key={fund.id}
+                                    label={fund.name}
+                                    value={format.rub(fund.balance)}
+                                    hint={`За период: +${format.rub(fund.added)}, −${format.rub(fund.spent)}`}
+                                    action={
+                                        <Link
+                                            href="/admin/finance/funds"
+                                            className="text-xs text-muted hover:text-ink"
+                                        >
+                                            Фонд
+                                        </Link>
+                                    }
+                                />
+                            ))}
+                        </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         <AdminSectionCard title="Расходы за период">
                             {data.expenses.length === 0 && (
@@ -156,9 +182,13 @@ export const AdminFinance = () => {
                                 <div key={item.id} className={LIST_ROW}>
                                     <span className="min-w-0 flex-1">
                                         {item.title}
+                                        {item.payeeName &&
+                                            ` · ${item.payeeName}`}
                                         <small className="block text-xs text-muted">
                                             {item.category},{" "}
                                             {format.day(item.day)}
+                                            {item.fundName &&
+                                                `, из фонда «${item.fundName}»`}
                                             {item.dealId && (
                                                 <>
                                                     ,{" "}
