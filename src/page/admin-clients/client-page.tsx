@@ -46,9 +46,7 @@ const phoneHref = (value: string) => {
 const formatPhone = (value: string) => {
     const href = phoneHref(value);
     const match = /^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(href);
-    return match
-        ? `+7 ${match[1]} ${match[2]}-${match[3]}-${match[4]}`
-        : value;
+    return match ? `+7 ${match[1]} ${match[2]}-${match[3]}-${match[4]}` : value;
 };
 
 /** Кнопка связи с контактом: иконка и значение, по нажатию открывает Telegram, звонок или почту */

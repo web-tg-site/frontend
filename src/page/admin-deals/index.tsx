@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus, Search, Zap } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { DEAL_STAGES, format, useDeals, type Deal } from "@/entities/crm";
 import {
     ADMIN_PAGINATION_PAGE_SIZE,
@@ -17,7 +17,6 @@ import {
     AdminTable,
 } from "@/shared/admin";
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination";
-import { QuickSaleModal } from "./quick-sale";
 
 type Filter = "open" | "done" | "cancelled" | "all";
 
@@ -51,7 +50,6 @@ export const AdminDeals = () => {
     const [filter, setFilter] = useState<Filter>("open");
     const [term, setTerm] = useState("");
     const [page, setPage] = useState(1);
-    const [selling, setSelling] = useState(false);
 
     const needle = term.trim().toLowerCase();
     const found = deals.filter(
@@ -71,17 +69,11 @@ export const AdminDeals = () => {
                 title="РК"
                 description="Рекламные кампании: кто сколько платит, что должны каналам и сколько остаётся"
                 actions={
-                    <>
-                        <AdminButton
-                            variant="secondary"
-                            onClick={() => router.push("/admin/deals/create")}
-                        >
-                            <Plus size={16} /> Новая РК
-                        </AdminButton>
-                        <AdminButton onClick={() => setSelling(true)}>
-                            <Zap size={16} /> Продажа
-                        </AdminButton>
-                    </>
+                    <AdminButton
+                        onClick={() => router.push("/admin/deals/create")}
+                    >
+                        <Plus size={16} /> Новая РК
+                    </AdminButton>
                 }
             />
 
@@ -148,7 +140,7 @@ export const AdminDeals = () => {
                 emptyMessage={
                     isError
                         ? "Не удалось загрузить РК"
-                        : "Здесь пока пусто. Нажмите «Продажа», чтобы внести первую продажу"
+                        : "РК пока нет. Нажмите «Новая РК» и выберите клиента"
                 }
             >
                 {getPaginatedItems(
@@ -199,13 +191,6 @@ export const AdminDeals = () => {
                 totalPages={totalPages}
                 onPageChange={setPage}
             />
-
-            {selling && (
-                <QuickSaleModal
-                    onClose={() => setSelling(false)}
-                    onSaved={() => setSelling(false)}
-                />
-            )}
         </div>
     );
 };

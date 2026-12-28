@@ -6,7 +6,13 @@ import { useLeads } from "@/entities/crm";
 import { getSelection } from "@/features/selection-form/api/get-selection";
 import { AdminLoading } from "@/shared/admin";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
-import { DealForm, emptyPlacement, type DealDraft } from "./deal-form";
+import {
+    costInput,
+    DEFAULT_PERCENT,
+    DealForm,
+    emptyPlacement,
+    type DealDraft,
+} from "./deal-form";
 
 /** Новая РК: пустая, для клиента (?client=), из заявки (?lead=) или из подборки (?selection=). */
 export const CreateDeal = () => {
@@ -46,6 +52,7 @@ export const CreateDeal = () => {
                   channelId: Number(channel.id),
                   channelName: channel.name,
                   clientPrice: String(channel.coast),
+                  cost: costInput(String(channel.coast), DEFAULT_PERCENT) ?? "",
               }))
             : [emptyPlacement()],
     };
