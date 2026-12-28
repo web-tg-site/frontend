@@ -1,0 +1,259 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import {
+    AdminField,
+    AdminInput,
+    AdminModal,
+    AdminSelect,
+    AdminTextarea,
+} from "@/shared/admin";
+import { todayMskIso } from "@/shared/lib/report-period";
+import {
+    cn,
+    getErrorMessage,
+    parseRubles,
+    toRublesInput,
+} from "@/shared/utils";
+import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
+import { crmApi, useClient, useCrmAction } from "./api";
+import { ClientPicker } from "./client-picker";
+import { payMethodsFor } from "./config";
+import { ExpenseModal } from "./expense-modal";
+import * as format from "./format";
+import { PayMethodPicker } from "./pay-method-picker";
+import type { PayMethod } from "./types";
+
+type Kind = "income" | "expense";
+
+/** Поступление или расход: две большие кнопки над полями */
+const KindSwitch = ({
+    value,
+    onChange,
+}: {
+    value: Kind;
+    onChange: (value: Kind) => void;
+}) => (
+    <div className="grid grid-cols-2 gap-2" role="radiogroup">
+        {(
+            [
+                ["income", "Поступление", ArrowDownLeft, "Деньги от клиента"],
+                ["expense", "Расход", ArrowUpRight, "Деньги от нас"],
+            ] as const
+        ).map(([kind, label, Icon, hint]) => {
+            const active = value === kind;
+            return (
+                <button
+                    key={kind}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => onChange(kind)}
+                    className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-[16px] border-2 px-4 py-3 text-left transition duration-200 active:scale-[0.98]",
+                        active
+                            ? "border-ink bg-ink text-on-ink"
+                            : "border-transparent bg-surface-2 text-ink hover:border-line",
+                    )}
+                >
+                    <span
+                        className={cn(
+                            "grid h-9 w-9 shrink-0 place-items-center rounded-full",
+                            active
+                                ? kind === "income"
+                                    ? "bg-positive text-white"
+                                    : "bg-danger text-white"
+                                : "bg-card text-muted",
+                        )}
+                    >
+                        <Icon size={17} />
+                    </span>
+                    <span>
+                        <b className="block text-[15px] font-semibold">
+                            {label}
+                        </b>
+                        <small
+                            className={cn(
+                                "block text-xs",
+                                active ? "text-on-ink/70" : "text-muted",
+                            )}
+                        >
+                            {hint}
+                        </small>
+                    </span>
+                </button>
+            );
+        })}
+    </div>
+);
+
+const IncomeModal = ({
+    switcher,
+    onClose,
+}: {
+    switcher: ReactNode;
+    onClose: () => void;
+}) => {
+    const { data: profile } = useAdminProfile();
+    const methods = payMethodsFor(profile?.access, profile?.type === "founder");
+    const [clientId, setClientId] = useState<number | null>(null);
+    const [dealId, setDealId] = useState<number | null>(null);
+    const [amount, setAmount] = useState("");
+    const [paidAt, setPaidAt] = useState(todayMskIso());
+    const [method, setMethod] = useState<PayMethod>("ip");
+    const [note, setNote] = useState("");
+    const [showErrors, setShowErrors] = useState(false);
+    const client = useClient(clientId ?? 0, clientId !== null);
+
+    const campaigns = (client.data?.campaigns ?? []).filter(
+        (deal) => !deal.cancelled,
+    );
+    const deal = campaigns.find((item) => item.id === dealId);
+
+    const save = useCrmAction(crmApi.addPayment, {
+        success: "Поступление записано",
+        silentError: true,
+        onDone: onClose,
+    });
+
+    const kopecks = parseRubles(amount);
+    const amountOk = kopecks !== null && kopecks > 0;
+    const error = (ok: unknown, text: string) =>
+        showErrors && !ok ? text : undefined;
+
+    const pickDeal = (id: number | null) => {
+        setDealId(id);
+        const picked = campaigns.find((item) => item.id === id);
+        // Сумма по умолчанию — долг клиента по РК
+        if (picked && !amount && picked.clientDebt > 0) {
+            setAmount(toRublesInput(picked.clientDebt));
+        }
+    };
+
+    const submit = () => {
+        setShowErrors(true);
+        if (!clientId || !dealId || !amountOk || !paidAt) return;
+        save.mutate({
+            dealId,
+            amount: kopecks,
+            paidAt,
+            method,
+            note: note.trim() || undefined,
+        });
+    };
+
+    return (
+        <AdminModal
+            isOpen
+            title="Новая операция"
+            error={getErrorMessage(save.error)}
+            loading={save.isPending}
+            confirmText="Записать поступление"
+            onConfirm={submit}
+            onClose={onClose}
+        >
+            {switcher}
+            <AdminField label="Клиент" as="div">
+                <ClientPicker
+                    value={{ clientId, name: "" }}
+                    onChange={({ clientId: next }) => {
+                        setClientId(next);
+                        setDealId(null);
+                    }}
+                    error={error(clientId, "Выберите клиента")}
+                />
+            </AdminField>
+            <AdminField
+                label="РК"
+                as="div"
+                hint={
+                    deal
+                        ? deal.clientDebt > 0
+                            ? `Клиент должен по РК ${format.rub(deal.clientDebt)}`
+                            : "По этой РК клиент ничего не должен"
+                        : clientId && !client.isLoading && !campaigns.length
+                          ? "У клиента нет открытых РК: сначала создайте РК"
+                          : undefined
+                }
+            >
+                <AdminSelect
+                    placeholder={
+                        clientId ? "Выберите РК" : "Сначала выберите клиента"
+                    }
+                    disabled={!clientId}
+                    isLoading={clientId !== null && client.isLoading}
+                    value={dealId}
+                    options={campaigns.map((item) => ({
+                        value: item.id,
+                        label: `${item.name} · №${item.id} · ${format.rub(item.total)}`,
+                    }))}
+                    onChange={(value) =>
+                        pickDeal(value === null ? null : Number(value))
+                    }
+                    error={error(dealId, "Выберите РК")}
+                />
+            </AdminField>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <AdminField label="Сумма, ₽">
+                    <AdminInput
+                        inputMode="decimal"
+                        placeholder="300 000"
+                        value={amount}
+                        onChange={(event) => setAmount(event.target.value)}
+                        error={error(amountOk, "Сумма больше нуля")}
+                    />
+                </AdminField>
+                <AdminField label="Дата поступления">
+                    <AdminInput
+                        type="date"
+                        max={todayMskIso()}
+                        value={paidAt}
+                        onChange={(event) => setPaidAt(event.target.value)}
+                        error={error(paidAt, "Укажите дату")}
+                    />
+                </AdminField>
+            </div>
+            {methods.length > 1 && (
+                <AdminField label="Способ оплаты" as="div">
+                    <PayMethodPicker
+                        compact
+                        value={method}
+                        methods={methods}
+                        onChange={setMethod}
+                    />
+                </AdminField>
+            )}
+            <AdminField label="Комментарий, необязательно">
+                <AdminTextarea
+                    rows={2}
+                    maxLength={500}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                />
+            </AdminField>
+        </AdminModal>
+    );
+};
+
+/** Кнопка «Операция» в финансах: поступление от клиента по РК или расход */
+export const OperationModal = ({
+    categories,
+    onClose,
+}: {
+    categories?: string[];
+    onClose: () => void;
+}) => {
+    const [kind, setKind] = useState<Kind>("income");
+    const switcher = <KindSwitch value={kind} onChange={setKind} />;
+
+    return kind === "income" ? (
+        <IncomeModal switcher={switcher} onClose={onClose} />
+    ) : (
+        <ExpenseModal
+            categories={categories}
+            switcher={switcher}
+            onClose={onClose}
+        />
+    );
+};

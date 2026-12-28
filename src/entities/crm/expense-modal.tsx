@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
     AdminField,
     AdminInput,
@@ -8,7 +8,12 @@ import {
     AdminTextarea,
 } from "@/shared/admin";
 import { todayMskIso } from "@/shared/lib/report-period";
-import { cn, getErrorMessage, parseRubles, toRublesInput } from "@/shared/utils";
+import {
+    cn,
+    getErrorMessage,
+    parseRubles,
+    toRublesInput,
+} from "@/shared/utils";
 import { crmApi, useCrmAction } from "./api";
 import type { FinanceExpense } from "./types";
 
@@ -26,8 +31,11 @@ export const ExpenseModal = ({
     expense,
     dealId = expense?.dealId ?? null,
     categories = [],
+    switcher,
     onClose,
 }: {
+    /** Переключатель «Поступление / Расход» над полями */
+    switcher?: ReactNode;
     expense?: FinanceExpense;
     dealId?: number | null;
     /** Категории, которыми уже пользовались. */
@@ -54,7 +62,7 @@ export const ExpenseModal = ({
 
     const submit = () => {
         setShowErrors(true);
-        if (!title.trim() || !category.trim() || !amountOk || !spentAt) return;
+        if (!title.trim() || !amountOk || !spentAt) return;
         save.mutate({
             id: expense?.id,
             title: title.trim(),
@@ -73,14 +81,18 @@ export const ExpenseModal = ({
                 expense
                     ? "Изменить расход"
                     : dealId
-                      ? "Расход по сделке"
-                      : "Новый расход"
+                      ? "Расход по РК"
+                      : switcher
+                        ? "Новая операция"
+                        : "Новый расход"
             }
             error={getErrorMessage(save.error)}
             loading={save.isPending}
+            confirmText={switcher ? "Записать расход" : undefined}
             onConfirm={submit}
             onClose={onClose}
         >
+            {switcher}
             <AdminField label="Название">
                 <AdminInput
                     autoFocus
@@ -109,13 +121,12 @@ export const ExpenseModal = ({
                     error={error(spentAt, "Укажите дату")}
                 />
             </AdminField>
-            <AdminField label="Категория">
+            <AdminField label="Категория, необязательно">
                 <AdminInput
                     placeholder="Выберите или впишите свою"
                     maxLength={100}
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
-                    error={error(category.trim(), "Укажите категорию")}
                 />
             </AdminField>
             <div className="flex flex-wrap gap-1.5">
@@ -137,7 +148,7 @@ export const ExpenseModal = ({
                     ),
                 )}
             </div>
-            <AdminField label="Комментарий">
+            <AdminField label="Комментарий, необязательно">
                 <AdminTextarea
                     rows={3}
                     maxLength={500}

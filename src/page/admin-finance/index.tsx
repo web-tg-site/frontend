@@ -6,6 +6,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
     crmApi,
     ExpenseModal,
+    OperationModal,
     format,
     useCrmAction,
     useFinance,
@@ -72,7 +73,7 @@ export const AdminFinance = () => {
                 }
                 actions={
                     <AdminButton onClick={() => setExpense("new")}>
-                        <Plus size={16} /> Расход
+                        <Plus size={16} /> Операция
                     </AdminButton>
                 }
             />
@@ -237,9 +238,15 @@ export const AdminFinance = () => {
                         </AdminSectionCard>
                     </div>
 
-                    {expense && (
+                    {expense === "new" && (
+                        <OperationModal
+                            categories={data.categories}
+                            onClose={() => setExpense(null)}
+                        />
+                    )}
+                    {expense && expense !== "new" && (
                         <ExpenseModal
-                            expense={expense === "new" ? undefined : expense}
+                            expense={expense}
                             categories={data.categories}
                             onClose={() => setExpense(null)}
                         />

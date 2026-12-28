@@ -2,19 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-    Bitcoin,
-    Building2,
-    CreditCard,
-    Plus,
-    Trash2,
-    UserPlus,
-} from "lucide-react";
+import { Plus, Trash2, UserPlus } from "lucide-react";
 import {
     ClientPicker,
+    PayMethodPicker,
     CONTRACTS,
     crmApi,
-    PAY_METHODS,
     payMethodsFor,
     format,
     useCrmAction,
@@ -115,76 +108,6 @@ export const costInput = (price: string, percent: string) => {
         ? null
         : toRublesInput(Math.round((kopecks * (100 - share)) / 100));
 };
-
-const METHOD_TILES: Record<
-    PayMethod,
-    { icon: typeof Building2; hint: string }
-> = {
-    ip: { icon: Building2, hint: "На расчётный счёт ИП" },
-    card: { icon: CreditCard, hint: "Переводом на карту" },
-    usdt: { icon: Bitcoin, hint: "Криптовалютой" },
-};
-
-/** Куда платит клиент: крупные плитки, чтобы выбор было видно сразу */
-const PayMethodTiles = ({
-    value,
-    methods,
-    onChange,
-}: {
-    value: PayMethod;
-    methods: PayMethod[];
-    onChange: (value: PayMethod) => void;
-}) => (
-    <div
-        role="radiogroup"
-        aria-label="Куда платит клиент"
-        className="grid gap-2 sm:grid-cols-3"
-    >
-        {methods.map((method) => {
-            const { icon: Icon, hint } = METHOD_TILES[method];
-            const active = value === method;
-            return (
-                <button
-                    key={method}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => onChange(method)}
-                    className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-[16px] border-2 px-4 py-3 text-left transition duration-200 active:scale-[0.98]",
-                        active
-                            ? "border-accent bg-accent-soft"
-                            : "border-transparent bg-surface-2 hover:border-line",
-                    )}
-                >
-                    <span
-                        className={cn(
-                            "grid h-9 w-9 shrink-0 place-items-center rounded-full transition duration-200",
-                            active
-                                ? "bg-accent text-white"
-                                : "bg-surface-2 text-muted",
-                        )}
-                    >
-                        <Icon size={17} />
-                    </span>
-                    <span className="min-w-0">
-                        <b
-                            className={cn(
-                                "block text-[15px] font-semibold",
-                                active ? "text-accent" : "text-ink",
-                            )}
-                        >
-                            {PAY_METHODS[method]}
-                        </b>
-                        <small className="block truncate text-xs text-muted">
-                            {hint}
-                        </small>
-                    </span>
-                </button>
-            );
-        })}
-    </div>
-);
 
 const PlacementFields = ({
     index,
@@ -406,7 +329,7 @@ const PlacementFields = ({
 
                 {methods.length > 1 && (
                     <AdminField label="Куда платит клиент" as="div">
-                        <PayMethodTiles
+                        <PayMethodPicker
                             value={placement.payMethod}
                             methods={methods}
                             onChange={(payMethod) => onChange({ payMethod })}
