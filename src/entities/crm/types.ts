@@ -49,8 +49,16 @@ export interface Placement {
     terms: string | null;
     payMethod: PayMethod;
     seller: Manager | null;
+    /** Посты по датам: в одном канале можно купить несколько */
+    posts: PlacementPost[];
     /** Сколько клиент уже заплатил за это размещение */
     received: number;
+}
+
+export interface PlacementPost {
+    id: number | null;
+    publishAt: string | null;
+    note: string | null;
 }
 
 export interface DealPayment {
@@ -116,6 +124,7 @@ export interface PlacementPayload {
     terms?: string;
     payMethod?: PayMethod;
     sellerId?: number | null;
+    posts?: { publishAt: string | null; note?: string }[];
 }
 
 export interface DealPayload {
@@ -129,7 +138,8 @@ export interface DealPayload {
     managerId?: number | null;
     leadId?: number;
     selectionId?: string;
-    placements: PlacementPayload[];
+    /** Нет — размещения не трогаем: их ведут по одному внутри РК */
+    placements?: PlacementPayload[];
 }
 
 export interface FinanceSummary {

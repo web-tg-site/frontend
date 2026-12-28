@@ -15,6 +15,7 @@ import {
     payMethodsFor,
     useCrmAction,
     useDeal,
+    type Placement,
 } from "@/entities/crm";
 import {
     AdminBadge,
@@ -29,9 +30,17 @@ import { useConfirm } from "@/shared/lib/confirm-dialog";
 import { todayMskIso } from "@/shared/lib/report-period";
 import { cn, getErrorMessage, toRublesInput } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
+import { DealDialog } from "./deal-dialog";
 import { DealNotFound } from "./deal-not-found";
+import { PlacementDialog } from "./placement-dialog";
 
-type Panel = "payment" | "refund" | "expense" | null;
+type Panel =
+    | "payment"
+    | "refund"
+    | "expense"
+    | "deal"
+    | { placement: Placement | null; number: number }
+    | null;
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="flex justify-between gap-6 border-b border-line-soft py-3 text-[15px] last:border-0">
@@ -155,6 +164,9 @@ export const DealPage = ({ id }: { id: number }) => {
     const deleteExpense = useCrmAction(crmApi.deleteExpense, {
         success: "Расход удалён",
     });
+    const deletePlacement = useCrmAction(crmApi.deletePlacement, {
+        success: "Размещение удалено",
+    });
 
     if (isLoading) return <AdminLoading title="Открываем РК..." />;
     if (!deal) return <DealNotFound />;
@@ -167,6 +179,11 @@ export const DealPage = ({ id }: { id: number }) => {
         deal.payments.length > 0 ||
         deal.expenses.length > 0 ||
         deal.placements.some((item) => item.paidAt);
+
+    const placementsTotal = deal.placements.reduce(
+        (sum, item) => sum + item.clientPrice,
+        0,
+    );
 
     const openPanel = (next: Panel) => {
         addPayment.reset();
@@ -242,11 +259,7 @@ export const DealPage = ({ id }: { id: number }) => {
                                 <Trash2 size={15} /> Удалить
                             </AdminButton>
                         )}
-                        <AdminButton
-                            onClick={() =>
-                                router.push(`/admin/deals/${id}/edit`)
-                            }
-                        >
+                        <AdminButton onClick={() => setPanel("deal")}>
                             <Pencil size={15} /> Изменить
                         </AdminButton>
                     </>
@@ -304,12 +317,40 @@ export const DealPage = ({ id }: { id: number }) => {
 
             <AdminSectionCard
                 title={`Размещения · ${deal.placements.length}`}
-                description="Каналы, в которых размещается клиент: сколько он платит, сколько отдаём админу и что уже оплачено"
+                description={
+                    deal.amount !== null
+                        ? `По размещениям ${format.rub(placementsTotal)} из суммы РК ${format.rub(deal.amount)}${placementsTotal === deal.amount ? "" : `: ${placementsTotal < deal.amount ? "не распределено" : "больше суммы РК на"} ${format.rub(Math.abs(deal.amount - placementsTotal))}`}`
+                        : "Каждый канал отдельной карточкой: посты по датам, сколько платит клиент и сколько отдаём админу"
+                }
+                actions={
+                    !deal.cancelled && (
+                        <AdminButton
+                            onClick={() =>
+                                setPanel({
+                                    placement: null,
+                                    number: deal.placements.length + 1,
+                                })
+                            }
+                        >
+                            <Plus size={15} /> Размещение
+                        </AdminButton>
+                    )
+                }
             >
                 {deal.placements.length === 0 ? (
-                    <p className="text-[13px] text-muted">
-                        Каналы не добавлены. Нажмите «Изменить», чтобы добавить.
-                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setPanel({ placement: null, number: 1 })}
+                        className="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-line py-8 text-muted transition duration-200 hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    >
+                        <span className="flex items-center gap-2 text-[15px] font-semibold">
+                            <Plus size={18} /> Добавить первое размещение
+                        </span>
+                        <span className="text-[13px]">
+                            Канал, посты по датам и цена. Каналы добавляются по
+                            одному
+                        </span>
+                    </button>
                 ) : (
                     <ul className="grid gap-3">
                         {deal.placements.map((item, index) => {
@@ -335,9 +376,11 @@ export const DealPage = ({ id }: { id: number }) => {
                                             <small className="text-xs text-muted">
                                                 {[
                                                     item.format,
-                                                    item.publishAt
-                                                        ? `выход ${format.day(item.publishAt)}`
-                                                        : "дата выхода не назначена",
+                                                    item.posts.length > 1
+                                                        ? `постов: ${item.posts.length}`
+                                                        : item.publishAt
+                                                          ? `выход ${format.day(item.publishAt)}`
+                                                          : "дата выхода не назначена",
                                                     item.seller &&
                                                         `продал ${item.seller.name}`,
                                                     item.erid &&
@@ -352,7 +395,100 @@ export const DealPage = ({ id }: { id: number }) => {
                                                 {PAY_METHODS[item.payMethod]}
                                             </AdminBadge>
                                         )}
+                                        <div className="flex gap-1">
+                                            <AdminIconButton
+                                                label="Изменить размещение"
+                                                onClick={() =>
+                                                    setPanel({
+                                                        placement: item,
+                                                        number: index + 1,
+                                                    })
+                                                }
+                                            >
+                                                <Pencil size={15} />
+                                            </AdminIconButton>
+                                            <AdminIconButton
+                                                label={
+                                                    item.paidAt
+                                                        ? "Каналу уже выплачено: сначала снимите отметку"
+                                                        : item.received
+                                                          ? "За размещение уже есть оплата клиента"
+                                                          : "Удалить размещение"
+                                                }
+                                                tone="danger"
+                                                disabled={Boolean(
+                                                    item.paidAt ||
+                                                    item.received,
+                                                )}
+                                                onClick={() =>
+                                                    confirm({
+                                                        title: "Удалить размещение?",
+                                                        description: `«${item.channelName}», ${format.rub(item.clientPrice)}`,
+                                                        confirmText: "Удалить",
+                                                        cancelText: "Назад",
+                                                        onConfirm: async () => {
+                                                            await deletePlacement
+                                                                .mutateAsync({
+                                                                    dealId: id,
+                                                                    id: item.id,
+                                                                })
+                                                                .catch(
+                                                                    () =>
+                                                                        undefined,
+                                                                );
+                                                        },
+                                                    })
+                                                }
+                                            >
+                                                <Trash2 size={15} />
+                                            </AdminIconButton>
+                                        </div>
                                     </div>
+
+                                    {item.posts.length > 0 && (
+                                        <ul className="mt-4 flex flex-wrap gap-2">
+                                            {item.posts.map(
+                                                (post, postIndex) => {
+                                                    const past =
+                                                        post.publishAt !==
+                                                            null &&
+                                                        post.publishAt <=
+                                                            todayMskIso();
+                                                    return (
+                                                        <li
+                                                            key={
+                                                                post.id ??
+                                                                postIndex
+                                                            }
+                                                            className={cn(
+                                                                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium",
+                                                                past
+                                                                    ? "bg-positive-soft text-positive"
+                                                                    : "bg-surface-2 text-ink",
+                                                            )}
+                                                        >
+                                                            {past ? (
+                                                                <Check
+                                                                    size={13}
+                                                                />
+                                                            ) : (
+                                                                <Clock
+                                                                    size={13}
+                                                                />
+                                                            )}
+                                                            Пост {postIndex + 1}{" "}
+                                                            ·{" "}
+                                                            {post.publishAt
+                                                                ? format.day(
+                                                                      post.publishAt,
+                                                                  )
+                                                                : "дата не назначена"}
+                                                        </li>
+                                                    );
+                                                },
+                                            )}
+                                        </ul>
+                                    )}
 
                                     <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                                         <Money label="Клиент платит">
@@ -639,6 +775,15 @@ export const DealPage = ({ id }: { id: number }) => {
                 </AdminSectionCard>
             )}
 
+            {panel === "deal" && <DealDialog deal={deal} onClose={close} />}
+            {panel !== null && typeof panel === "object" && (
+                <PlacementDialog
+                    dealId={id}
+                    placement={panel.placement ?? undefined}
+                    number={panel.number}
+                    onClose={close}
+                />
+            )}
             {panel === "expense" && (
                 <ExpenseModal dealId={id} onClose={close} />
             )}

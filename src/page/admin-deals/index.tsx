@@ -17,6 +17,7 @@ import {
     AdminTable,
 } from "@/shared/admin";
 import { getPaginatedItems, getTotalPages } from "@/shared/lib/pagination";
+import { DealDialog, type DealStart } from "./deal-dialog";
 
 type Filter = "open" | "done" | "cancelled" | "all";
 
@@ -44,8 +45,10 @@ const FILTERS: Record<Filter, (deal: Deal) => boolean> = {
 const sum = (deals: Deal[], pick: (deal: Deal) => number) =>
     deals.reduce((total, deal) => total + pick(deal), 0);
 
-export const AdminDeals = () => {
+/** start — открыть «Новую РК» сразу: из карточки клиента или из заявки */
+export const AdminDeals = ({ start }: { start?: DealStart } = {}) => {
     const router = useRouter();
+    const [creating, setCreating] = useState<DealStart | null>(start ?? null);
     const { data: deals = [], isLoading, isError } = useDeals();
     const [filter, setFilter] = useState<Filter>("open");
     const [term, setTerm] = useState("");
@@ -69,9 +72,7 @@ export const AdminDeals = () => {
                 title="РК"
                 description="Рекламные кампании: кто сколько платит, что должны каналам и сколько остаётся"
                 actions={
-                    <AdminButton
-                        onClick={() => router.push("/admin/deals/create")}
-                    >
+                    <AdminButton onClick={() => setCreating({})}>
                         <Plus size={16} /> Новая РК
                     </AdminButton>
                 }
@@ -199,6 +200,15 @@ export const AdminDeals = () => {
                 totalPages={totalPages}
                 onPageChange={setPage}
             />
+            {creating && (
+                <DealDialog
+                    start={creating}
+                    onClose={() => {
+                        setCreating(null);
+                        if (start) router.replace("/admin/deals");
+                    }}
+                />
+            )}
         </div>
     );
 };

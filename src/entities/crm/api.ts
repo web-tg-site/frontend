@@ -26,6 +26,7 @@ import type {
     Manager,
     Overview,
     PayMethod,
+    PlacementPayload,
     SiteAnalytics,
 } from "./types";
 
@@ -218,6 +219,16 @@ export const crmApi = {
         method?: PayMethod;
         placementId?: number;
     }) => send("post", `/deals/${dealId}/payments`, data),
+    savePlacement: ({
+        dealId,
+        id,
+        ...data
+    }: PlacementPayload & { dealId: number }) =>
+        id
+            ? send<Deal>("put", `/deals/${dealId}/placements/${id}`, data)
+            : send<Deal>("post", `/deals/${dealId}/placements`, data),
+    deletePlacement: ({ dealId, id }: { dealId: number; id: number }) =>
+        send<Deal>("delete", `/deals/${dealId}/placements/${id}`),
     markPlacementPaid: ({
         dealId,
         id,
