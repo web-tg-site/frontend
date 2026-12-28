@@ -78,7 +78,7 @@ export const AdminPersonalSelection = () => {
     const handleDelete = ({ id, number, title }: IPersonalSelection) =>
         confirm({
             title: "Удалить подборку?",
-            description: `№${number}, «${title}». Ссылка у клиента перестанет открываться. Каналы и сделки останутся.`,
+            description: `№${number}, «${title}». Ссылка у клиента перестанет открываться. Каналы и РК останутся.`,
             confirmText: "Удалить",
             onConfirm: async () => {
                 await deleteSelection(id);

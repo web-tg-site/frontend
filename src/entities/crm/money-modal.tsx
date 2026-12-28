@@ -1,9 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { AdminField, AdminInput, AdminModal } from "@/shared/admin";
+import {
+    AdminField,
+    AdminInput,
+    AdminModal,
+    AdminSegmentedControl,
+} from "@/shared/admin";
 import { todayMskIso } from "@/shared/lib/report-period";
 import { parseRubles } from "@/shared/utils";
+import { PAY_METHODS } from "./config";
+import type { PayMethod } from "./types";
 
 /** Панель «сумма, дата, комментарий»: оплата клиента, возврат. */
 export const MoneyModal = ({
@@ -13,6 +20,8 @@ export const MoneyModal = ({
     confirmText,
     loading,
     error,
+    methods,
+    defaultMethod = "ip",
     onSubmit,
     onClose,
 }: {
@@ -22,12 +31,21 @@ export const MoneyModal = ({
     confirmText: string;
     loading: boolean;
     error?: string | null;
-    onSubmit: (value: { amount: number; paidAt: string; note: string }) => void;
+    /** Выбор, куда пришли деньги; не задано — без выбора */
+    methods?: PayMethod[];
+    defaultMethod?: PayMethod;
+    onSubmit: (value: {
+        amount: number;
+        paidAt: string;
+        note: string;
+        method?: PayMethod;
+    }) => void;
     onClose: () => void;
 }) => {
     const [amount, setAmount] = useState(defaultAmount);
     const [paidAt, setPaidAt] = useState(todayMskIso());
     const [note, setNote] = useState("");
+    const [method, setMethod] = useState<PayMethod>(defaultMethod);
     const [showErrors, setShowErrors] = useState(false);
     const kopecks = parseRubles(amount);
     const amountOk = kopecks !== null && kopecks > 0;
@@ -43,7 +61,12 @@ export const MoneyModal = ({
             onConfirm={() => {
                 setShowErrors(true);
                 if (amountOk && paidAt) {
-                    onSubmit({ amount: kopecks, paidAt, note: note.trim() });
+                    onSubmit({
+                        amount: kopecks,
+                        paidAt,
+                        note: note.trim(),
+                        ...(methods && { method }),
+                    });
                 }
             }}
         >
@@ -62,6 +85,21 @@ export const MoneyModal = ({
                     }
                 />
             </AdminField>
+            {methods && methods.length > 1 && (
+                <AdminField label="Куда пришли деньги" as="div">
+                    <AdminSegmentedControl<PayMethod>
+                        size="sm"
+                        tone="muted"
+                        aria-label="Куда пришли деньги"
+                        value={method}
+                        onChange={setMethod}
+                        options={methods.map((value) => ({
+                            value,
+                            label: PAY_METHODS[value],
+                        }))}
+                    />
+                </AdminField>
+            )}
             <AdminField label="Дата">
                 <AdminInput
                     type="date"

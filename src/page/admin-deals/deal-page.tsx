@@ -11,6 +11,8 @@ import {
     ExpenseModal,
     format,
     MoneyModal,
+    PAY_METHODS,
+    payMethodsFor,
     useCrmAction,
     useDeal,
 } from "@/entities/crm";
@@ -57,19 +59,24 @@ export const DealPage = ({ id }: { id: number }) => {
         success: "Запись удалена",
     });
     const setPayout = useCrmAction(crmApi.setPayout);
+    const markPaid = useCrmAction(crmApi.markPlacementPaid, {
+        success: "Отмечено: клиент заплатил",
+    });
     const cancelDeal = useCrmAction(crmApi.cancelDeal);
     const deleteDeal = useCrmAction(crmApi.deleteDeal, {
-        success: "Сделка удалена",
+        success: "РК удалена",
         onDone: () => router.replace("/admin/deals"),
     });
     const deleteExpense = useCrmAction(crmApi.deleteExpense, {
         success: "Расход удалён",
     });
 
-    if (isLoading) return <AdminLoading title="Открываем сделку..." />;
+    if (isLoading) return <AdminLoading title="Открываем РК..." />;
     if (!deal) return <DealNotFound />;
 
     const canFinance = profile?.access.includes("finance") ?? false;
+    const methods = payMethodsFor(profile?.access, profile?.type === "founder");
+    const showMethods = methods.length > 1;
     const stage = DEAL_STAGES[deal.stage];
     const hasMoney =
         deal.payments.length > 0 ||
@@ -83,11 +90,11 @@ export const DealPage = ({ id }: { id: number }) => {
 
     const toggleCancelled = () =>
         confirm({
-            title: deal.cancelled ? "Вернуть сделку в работу?" : "Отменить сделку?",
+            title: deal.cancelled ? "Вернуть РК в работу?" : "Отменить РК?",
             description: deal.cancelled
-                ? "Сделка снова попадёт в ожидаемые оплаты."
+                ? "РК снова попадёт в ожидаемые оплаты."
                 : "Долг клиента обнулится. Уже записанные оплаты и выплаты останутся в финансах.",
-            confirmText: deal.cancelled ? "Вернуть" : "Отменить сделку",
+            confirmText: deal.cancelled ? "Вернуть" : "Отменить РК",
             cancelText: "Назад",
             onConfirm: async () => {
                 await cancelDeal
@@ -100,10 +107,21 @@ export const DealPage = ({ id }: { id: number }) => {
         <div className="grid grid-cols-1 gap-4">
             <AdminPageHeader
                 className="mb-1"
-                title={deal.client}
+                title={deal.name}
                 description={
                     <span className="flex flex-wrap items-center gap-2">
-                        Сделка №{deal.id} от {format.moment(deal.createdAt)}
+                        РК №{deal.id} от {format.moment(deal.createdAt)}
+                        {deal.clientId && (
+                            <>
+                                {" · "}
+                                <Link
+                                    href={`/admin/clients/${deal.clientId}`}
+                                    className={LINK_CLASS}
+                                >
+                                    {deal.client}
+                                </Link>
+                            </>
+                        )}
                         <AdminBadge tone={stage.tone}>{stage.label}</AdminBadge>
                     </span>
                 }
@@ -116,15 +134,15 @@ export const DealPage = ({ id }: { id: number }) => {
                             >
                                 {deal.cancelled
                                     ? "Вернуть в работу"
-                                    : "Отменить сделку"}
+                                    : "Отменить РК"}
                             </AdminButton>
                         ) : (
                             <AdminButton
                                 variant="secondary"
                                 onClick={() =>
                                     confirm({
-                                        title: "Удалить сделку?",
-                                        description: `«${deal.client}» на ${format.rub(deal.total)}. Денег по ней ещё не было.`,
+                                        title: "Удалить РК?",
+                                        description: `«${deal.name}» на ${format.rub(deal.total)}. Денег по ней ещё не было.`,
                                         confirmText: "Удалить",
                                         cancelText: "Назад",
                                         onConfirm: async () => {
@@ -185,7 +203,7 @@ export const DealPage = ({ id }: { id: number }) => {
 
             <AdminSectionCard
                 title="Размещения"
-                description="Отметьте выплату, когда рассчитались с каналом"
+                description="«Оплачено» — клиент заплатил за размещение, «Выплачено» — мы рассчитались с админом"
             >
                 {deal.placements.length === 0 ? (
                     <p className="text-[13px] text-muted">
@@ -193,7 +211,7 @@ export const DealPage = ({ id }: { id: number }) => {
                     </p>
                 ) : (
                     <div className="custom-scrollbar overflow-x-auto">
-                        <table className="w-full min-w-[720px] text-left text-[13px] tabular-nums">
+                        <table className="w-full min-w-[880px] text-left text-[13px] tabular-nums">
                             <thead className="text-xs text-muted">
                                 <tr className="border-b border-line">
                                     <th className="py-2 pr-4 font-medium">
@@ -207,6 +225,9 @@ export const DealPage = ({ id }: { id: number }) => {
                                     </th>
                                     <th className="py-2 pr-4 text-right font-medium">
                                         Каналу
+                                    </th>
+                                    <th className="py-2 pr-4 text-right font-medium">
+                                        Клиент оплатил
                                     </th>
                                     <th className="py-2 text-right font-medium">
                                         Выплата
@@ -228,10 +249,20 @@ export const DealPage = ({ id }: { id: number }) => {
                                                     item.format,
                                                     item.erid &&
                                                         `erid ${item.erid}`,
+                                                    item.commissionPercent !==
+                                                        null &&
+                                                        `наши ${format.percent(item.commissionPercent)}`,
+                                                    item.seller &&
+                                                        `продал ${item.seller.name}`,
                                                 ]
                                                     .filter(Boolean)
                                                     .join(" · ")}
                                             </small>
+                                            {item.terms && (
+                                                <small className="block text-xs text-muted whitespace-pre-wrap">
+                                                    {item.terms}
+                                                </small>
+                                            )}
                                         </td>
                                         <td className="py-3 pr-4 text-muted">
                                             {item.publishAt
@@ -245,6 +276,55 @@ export const DealPage = ({ id }: { id: number }) => {
                                             {item.ownChannel
                                                 ? "—"
                                                 : format.rub(item.cost)}
+                                        </td>
+                                        <td className="py-3 pr-4">
+                                            <div className="flex items-center justify-end gap-2">
+                                                {showMethods && (
+                                                    <AdminBadge tone="muted">
+                                                        {
+                                                            PAY_METHODS[
+                                                                item.payMethod
+                                                            ]
+                                                        }
+                                                    </AdminBadge>
+                                                )}
+                                                {item.received >=
+                                                    item.clientPrice &&
+                                                item.clientPrice > 0 ? (
+                                                    <AdminBadge tone="positive">
+                                                        Оплачено
+                                                    </AdminBadge>
+                                                ) : (
+                                                    <>
+                                                        <AdminBadge tone="warning">
+                                                            Долг{" "}
+                                                            {format.rub(
+                                                                item.clientPrice -
+                                                                    item.received,
+                                                            )}
+                                                        </AdminBadge>
+                                                        <AdminButton
+                                                            variant="secondary"
+                                                            className="min-h-8 px-3 py-1 text-xs"
+                                                            disabled={
+                                                                markPaid.isPending ||
+                                                                deal.cancelled
+                                                            }
+                                                            onClick={() =>
+                                                                markPaid.mutate(
+                                                                    {
+                                                                        dealId: id,
+                                                                        id: item.id,
+                                                                        paidAt: todayMskIso(),
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            Оплачено
+                                                        </AdminButton>
+                                                    </>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="py-3">
                                             <div className="flex items-center justify-end gap-2">
@@ -330,6 +410,8 @@ export const DealPage = ({ id }: { id: number }) => {
                             <span className="min-w-0 flex-1">
                                 {item.amount < 0 ? "Возврат" : "Оплата"}{" "}
                                 {format.day(item.paidAt)}
+                                {showMethods &&
+                                    ` · ${PAY_METHODS[item.method]}`}
                                 {item.note && (
                                     <small className="block truncate text-xs text-muted">
                                         {item.note}
@@ -405,7 +487,7 @@ export const DealPage = ({ id }: { id: number }) => {
 
             {(canFinance || deal.expenses.length > 0) && (
                 <AdminSectionCard
-                    title="Другие расходы сделки"
+                    title="Другие расходы РК"
                     description="Креативы, подрядчики и всё, что относится только к этому клиенту"
                     actions={
                         canFinance && (
@@ -470,7 +552,9 @@ export const DealPage = ({ id }: { id: number }) => {
                 <MoneyModal
                     key={panel}
                     title={
-                        panel === "refund" ? "Возврат клиенту" : "Оплата клиента"
+                        panel === "refund"
+                            ? "Возврат клиенту"
+                            : "Оплата клиента"
                     }
                     hint={
                         panel === "refund"
@@ -485,6 +569,7 @@ export const DealPage = ({ id }: { id: number }) => {
                     confirmText={
                         panel === "refund" ? "Записать возврат" : "Записать"
                     }
+                    methods={methods}
                     loading={addPayment.isPending}
                     error={getErrorMessage(addPayment.error)}
                     onClose={close}

@@ -308,7 +308,7 @@ export const FinanceSettings = () => {
 
                     <AdminSectionCard
                         title="Журнал"
-                        description="Кто и что менял в сделках и деньгах"
+                        description="Кто и что менял в РК и деньгах"
                     >
                         {data.log.length === 0 && (
                             <p className="text-[15px] text-muted">

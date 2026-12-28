@@ -4,8 +4,12 @@ export const SUPERADMIN: AdminRole = "founder";
 
 export const ACCESS_SECTIONS: { value: AdminAccess; label: string }[] = [
     { value: "leads", label: "Заявки" },
-    { value: "deals", label: "Сделки: свои" },
-    { value: "all_deals", label: "Сделки: все" },
+    { value: "deals", label: "Клиенты и свои РК" },
+    { value: "all_deals", label: "РК: все" },
+    {
+        value: "offbook_money",
+        label: "Оплаты на карту и в USDT (без этого видно только ИП)",
+    },
     { value: "finance", label: "Финансы и ставки" },
     { value: "analytics", label: "Аналитика сайта" },
     {
@@ -31,16 +35,23 @@ export const ROLES: Record<
     admin: {
         label: "Администратор",
         hint: "Ведёт сайт и клиентов. Денег и сотрудников не видит.",
-        access: ["leads", "deals", "analytics", "catalog", "selections"],
+        access: [
+            "leads",
+            "deals",
+            "offbook_money",
+            "analytics",
+            "catalog",
+            "selections",
+        ],
     },
     moderator: {
         label: "Менеджер",
-        hint: "Заявки, свои сделки и подборки для клиентов.",
-        access: ["leads", "deals", "selections"],
+        hint: "Заявки, клиенты, свои РК и подборки для клиентов.",
+        access: ["leads", "deals", "offbook_money", "selections"],
     },
     accountant: {
         label: "Бухгалтер",
-        hint: "Все сделки, оплаты, расходы и ставки.",
+        hint: "Все РК, оплаты, расходы и ставки. Видит только приходы на ИП.",
         access: ["deals", "all_deals", "finance"],
     },
     content: {

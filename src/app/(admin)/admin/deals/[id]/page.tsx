@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { DealPage } from '@/page/admin-deals/deal-page'
 
 export const metadata: Metadata = {
-    title: 'Сделка'
+    title: 'РК'
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

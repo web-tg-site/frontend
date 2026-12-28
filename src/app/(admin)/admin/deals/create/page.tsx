@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { CreateDeal } from '@/page/admin-deals/create-deal'
 
 export const metadata: Metadata = {
-    title: 'Новая сделка'
+    title: 'Новая РК'
 }
 
 export default function Page() {

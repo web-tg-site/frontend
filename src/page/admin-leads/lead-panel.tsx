@@ -149,7 +149,7 @@ export const LeadPanel = ({
                     href={`/admin/deals/${lead.deal.id}`}
                     className="text-[13px] font-medium text-accent hover:underline"
                 >
-                    Открыть сделку №{lead.deal.id}
+                    Открыть РК №{lead.deal.id}
                 </Link>
             ) : (
                 <AdminButton
@@ -158,7 +158,7 @@ export const LeadPanel = ({
                         router.push(`/admin/deals/create?lead=${lead.id}`)
                     }
                 >
-                    Создать сделку из заявки
+                    Создать РК из заявки
                 </AdminButton>
             )}
         </AdminModal>

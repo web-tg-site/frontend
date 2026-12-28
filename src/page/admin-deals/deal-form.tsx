@@ -4,13 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import {
+    ClientPicker,
     CONTRACTS,
     crmApi,
+    PAY_METHODS,
+    payMethodsFor,
     format,
     useCrmAction,
     useManagers,
     type DealContract,
     type DealPayload,
+    type PayMethod,
 } from "@/entities/crm";
 import { useAdminChannels } from "@/page/admin-channels/api/use-admin-channels";
 import {
@@ -26,7 +30,7 @@ import {
     AdminSelect,
     AdminTextarea,
 } from "@/shared/admin";
-import { getErrorMessage, parseRubles } from "@/shared/utils";
+import { getErrorMessage, parseRubles, toRublesInput } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 
 /** Канал, которого нет в каталоге сайта. */
@@ -43,11 +47,18 @@ export interface PlacementDraft {
     cost: string;
     ownChannel: boolean;
     erid: string;
+    /** Наш процент; при вводе выплата админу считается сама */
+    commissionPercent: string;
+    terms: string;
+    payMethod: PayMethod;
+    sellerId: number | null;
     /** Выплату каналу уже отметили: сначала её нужно снять. */
     paid?: boolean;
 }
 
 export interface DealDraft {
+    title: string;
+    clientId: number | null;
     client: string;
     contract: DealContract;
     levyApplies: boolean;
@@ -68,16 +79,41 @@ export const emptyPlacement = (): PlacementDraft => ({
     cost: "",
     ownChannel: false,
     erid: "",
+    commissionPercent: "",
+    terms: "",
+    payMethod: "ip",
+    sellerId: null,
 });
+
+const parsePercent = (value: string) => {
+    const number = Number(value.replace(",", ".").trim());
+    return value.trim() &&
+        Number.isFinite(number) &&
+        number >= 0 &&
+        number <= 100
+        ? number
+        : null;
+};
+
+/** Выплата админу от цены и нашего процента, в рублях для поля ввода */
+const costInput = (price: string, percent: string) => {
+    const kopecks = parseRubles(price || "0");
+    const share = parsePercent(percent);
+    return kopecks === null || share === null
+        ? null
+        : toRublesInput(Math.round((kopecks * (100 - share)) / 100));
+};
 
 const PlacementFields = ({
     placement,
     error,
+    methods,
     onChange,
     onRemove,
 }: {
     placement: PlacementDraft;
     error: boolean;
+    methods: PayMethod[];
     onChange: (patch: Partial<PlacementDraft>) => void;
     onRemove: () => void;
 }) => {
@@ -111,7 +147,7 @@ const PlacementFields = ({
 
     return (
         <li className="grid gap-3 border-b border-line-soft py-5 first:pt-0 last:border-0 last:pb-0">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_90px_minmax(0,1fr)_auto]">
                 <AdminField label="Канал" as="div">
                     <AdminSelect
                         value={custom ? OTHER_CHANNEL : placement.channelId}
@@ -160,13 +196,49 @@ const PlacementFields = ({
                         inputMode="decimal"
                         placeholder="0"
                         value={placement.clientPrice}
-                        onChange={(event) =>
-                            onChange({ clientPrice: event.target.value })
-                        }
+                        onChange={(event) => {
+                            const cost = costInput(
+                                event.target.value,
+                                placement.commissionPercent,
+                            );
+                            onChange({
+                                clientPrice: event.target.value,
+                                ...(cost !== null && { cost }),
+                            });
+                        }}
                         error={badPrice(placement.clientPrice)}
                     />
                 </AdminField>
-                <AdminField label="Платим каналу, ₽">
+                <AdminField label="Наш %">
+                    <AdminInput
+                        inputMode="decimal"
+                        placeholder="10"
+                        value={
+                            placement.ownChannel
+                                ? ""
+                                : placement.commissionPercent
+                        }
+                        disabled={placement.ownChannel}
+                        onChange={(event) => {
+                            const cost = costInput(
+                                placement.clientPrice,
+                                event.target.value,
+                            );
+                            onChange({
+                                commissionPercent: event.target.value,
+                                ...(cost !== null && { cost }),
+                            });
+                        }}
+                        error={
+                            error &&
+                            placement.commissionPercent.trim() &&
+                            parsePercent(placement.commissionPercent) === null
+                                ? "От 0 до 100"
+                                : undefined
+                        }
+                    />
+                </AdminField>
+                <AdminField label="Платим админу, ₽">
                     <AdminInput
                         inputMode="decimal"
                         placeholder="0"
@@ -230,6 +302,33 @@ const PlacementFields = ({
                     onChange={(ownChannel) => onChange({ ownChannel })}
                 />
             </div>
+            <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
+                {methods.length > 1 && (
+                    <AdminField label="Куда платит клиент" as="div">
+                        <AdminSegmentedControl<PayMethod>
+                            size="sm"
+                            tone="muted"
+                            aria-label="Куда платит клиент"
+                            value={placement.payMethod}
+                            onChange={(payMethod) => onChange({ payMethod })}
+                            options={methods.map((value) => ({
+                                value,
+                                label: PAY_METHODS[value],
+                            }))}
+                        />
+                    </AdminField>
+                )}
+                <AdminField label="Условия">
+                    <AdminInput
+                        placeholder="Например: закреп на сутки, удаление через 7 дней"
+                        maxLength={1000}
+                        value={placement.terms}
+                        onChange={(event) =>
+                            onChange({ terms: event.target.value })
+                        }
+                    />
+                </AdminField>
+            </div>
         </li>
     );
 };
@@ -248,12 +347,13 @@ export const DealForm = ({
     const router = useRouter();
     const { data: profile } = useAdminProfile();
     const seesAllDeals = profile?.access.includes("all_deals") ?? false;
+    const methods = payMethodsFor(profile?.access, profile?.type === "founder");
     const managers = useManagers(seesAllDeals);
     const [draft, setDraft] = useState(initial);
     const [showErrors, setShowErrors] = useState(false);
 
     const save = useCrmAction(crmApi.saveDeal, {
-        success: id ? "Сделка сохранена" : "Сделка создана",
+        success: id ? "РК сохранена" : "РК создана",
         silentError: true,
         onDone: (deal) => router.push(`/admin/deals/${deal.id}`),
     });
@@ -286,13 +386,15 @@ export const DealForm = ({
             ? "Сумма числом, например 150 000"
             : undefined;
     const isValid =
-        Boolean(draft.client.trim()) &&
+        Boolean(draft.clientId || draft.client.trim()) &&
         !amountError &&
         draft.placements.every(
             (item) =>
                 item.channelName.trim() &&
                 (priceOf(item.clientPrice) ?? -1) >= 0 &&
-                (item.ownChannel || (priceOf(item.cost) ?? -1) >= 0),
+                (item.ownChannel || (priceOf(item.cost) ?? -1) >= 0) &&
+                (!item.commissionPercent.trim() ||
+                    parsePercent(item.commissionPercent) !== null),
         );
 
     const submit = () => {
@@ -301,7 +403,10 @@ export const DealForm = ({
 
         const payload: DealPayload & { id?: number } = {
             id,
-            client: draft.client.trim(),
+            title: draft.title.trim(),
+            ...(draft.clientId
+                ? { clientId: draft.clientId }
+                : { client: draft.client.trim() }),
             contract: draft.contract,
             levyApplies: draft.levyApplies,
             amount: customAmount,
@@ -318,6 +423,12 @@ export const DealForm = ({
                 cost: item.ownChannel ? 0 : (priceOf(item.cost) ?? 0),
                 ownChannel: item.ownChannel,
                 erid: item.erid,
+                commissionPercent: item.ownChannel
+                    ? null
+                    : parsePercent(item.commissionPercent),
+                terms: item.terms,
+                payMethod: item.payMethod,
+                ...(item.sellerId !== null && { sellerId: item.sellerId }),
             })),
         };
         save.mutate(payload);
@@ -326,7 +437,7 @@ export const DealForm = ({
     return (
         <div className="grid grid-cols-1 gap-4">
             <AdminPageHeader
-                title={id ? `Сделка №${id}` : "Новая сделка"}
+                title={id ? `РК №${id}` : "Новая РК"}
                 className="mb-1"
                 actions={
                     <>
@@ -355,18 +466,33 @@ export const DealForm = ({
 
             <AdminSectionCard title="Условия">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <AdminField label="Клиент">
-                        <AdminInput
-                            placeholder="Название компании или имя"
-                            maxLength={200}
-                            value={draft.client}
-                            onChange={(event) =>
-                                patch({ client: event.target.value })
+                    <AdminField label="Клиент" as="div">
+                        <ClientPicker
+                            value={{
+                                clientId: draft.clientId,
+                                name: draft.client,
+                            }}
+                            onChange={({ clientId, name }) =>
+                                patch({ clientId, client: name })
                             }
                             error={
-                                showErrors && !draft.client.trim()
+                                showErrors &&
+                                !draft.clientId &&
+                                !draft.client.trim()
                                     ? "Укажите клиента"
                                     : undefined
+                            }
+                        />
+                    </AdminField>
+                    <AdminField
+                        label="Название РК"
+                        hint="Например: «Новогодняя, Telegram». Пусто — покажем имя клиента"
+                    >
+                        <AdminInput
+                            maxLength={200}
+                            value={draft.title}
+                            onChange={(event) =>
+                                patch({ title: event.target.value })
                             }
                         />
                     </AdminField>
@@ -412,7 +538,7 @@ export const DealForm = ({
                         />
                     </AdminField>
                     <AdminField
-                        label="Сумма сделки, ₽"
+                        label="Сумма РК, ₽"
                         hint="Заполните, только если сумма отличается от размещений, например из-за скидки"
                     >
                         <AdminInput
@@ -426,7 +552,7 @@ export const DealForm = ({
                         />
                     </AdminField>
                     <AdminCheckbox
-                        label="Со сделки платим рекламный сбор"
+                        label="С РК платим рекламный сбор"
                         checked={draft.levyApplies}
                         onChange={(levyApplies) => patch({ levyApplies })}
                     />
@@ -445,7 +571,7 @@ export const DealForm = ({
 
             <AdminSectionCard
                 title="Размещения"
-                description="Каждый канал отдельной строкой: сколько платит клиент и сколько отдаём каналу"
+                description="Каждый канал отдельной строкой: сколько платит клиент, наш процент и сколько отдаём админу"
                 actions={
                     <AdminButton
                         variant="secondary"
@@ -473,6 +599,7 @@ export const DealForm = ({
                             key={item.key}
                             placement={item}
                             error={showErrors}
+                            methods={methods}
                             onChange={(value) =>
                                 patchPlacement(item.key, value)
                             }
@@ -491,7 +618,9 @@ export const DealForm = ({
             <div className="flex flex-wrap items-center justify-end gap-x-8 gap-y-2 rounded-card bg-card px-6 py-5 text-[15px] shadow-card">
                 <span className="text-muted">
                     Клиент платит{" "}
-                    <b className="font-semibold text-ink">{format.rub(total)}</b>
+                    <b className="font-semibold text-ink">
+                        {format.rub(total)}
+                    </b>
                 </span>
                 <span className="text-muted">
                     Каналам{" "}

@@ -17,6 +17,8 @@ export const EditDeal = ({ id }: { id: number }) => {
         <DealForm
             id={id}
             initial={{
+                title: deal.title ?? "",
+                clientId: deal.clientId,
                 client: deal.client,
                 contract: deal.contract,
                 levyApplies: deal.levyApplies,
@@ -34,6 +36,13 @@ export const EditDeal = ({ id }: { id: number }) => {
                     cost: toRublesInput(item.cost),
                     ownChannel: item.ownChannel,
                     erid: item.erid ?? "",
+                    commissionPercent:
+                        item.commissionPercent === null
+                            ? ""
+                            : String(item.commissionPercent),
+                    terms: item.terms ?? "",
+                    payMethod: item.payMethod,
+                    sellerId: item.seller?.id ?? null,
                     paid: Boolean(item.paidAt),
                 })),
             }}

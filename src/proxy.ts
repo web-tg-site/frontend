@@ -8,7 +8,7 @@ const LOGIN_ROUTE = '/admin/auth'
 // Какой доступ нужен разделу. Просмотр каталога открыт всем сотрудникам
 const SECTION_ACCESS: { access: AdminAccess; paths: string[] }[] = [
     { access: 'leads', paths: ['/admin/leads'] },
-    { access: 'deals', paths: ['/admin/deals'] },
+    { access: 'deals', paths: ['/admin/deals', '/admin/clients'] },
     { access: 'finance', paths: ['/admin/finance'] },
     { access: 'analytics', paths: ['/admin/analytics'] },
     { access: 'catalog', paths: ['/admin/category', '/admin/channels', '/admin/hero', '/admin/map'] },

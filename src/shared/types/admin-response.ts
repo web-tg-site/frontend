@@ -12,6 +12,8 @@ export type AdminAccess =
     | "leads"
     | "deals"
     | "all_deals"
+    /** Продажи и оплаты на карту и в USDT */
+    | "offbook_money"
     | "finance"
     | "analytics"
     | "catalog"
