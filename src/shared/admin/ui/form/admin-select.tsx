@@ -25,6 +25,8 @@ export const AdminSelect = ({
     isSearchable = false,
 }: AdminSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
+    // Внизу экрана список открывается вверх, иначе его не видно
+    const [dropUp, setDropUp] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const containerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -69,8 +71,16 @@ export const AdminSelect = ({
 
     const toggleOpen = () => {
         if (isDisabled) return;
-        if (isOpen) close();
-        else setIsOpen(true);
+        if (isOpen) {
+            close();
+            return;
+        }
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect) {
+            const below = window.innerHeight - rect.bottom;
+            setDropUp(below < 420 && rect.top > below);
+        }
+        setIsOpen(true);
     };
 
     const handleClear = (e: React.MouseEvent) => {
@@ -176,13 +186,14 @@ export const AdminSelect = ({
                 {isOpen && !isDisabled && (
                     <motion.div
                         key="dropdown-list" // ✅ Уникальный ключ для анимации
-                        initial={{ opacity: 0, y: -10 }}
+                        initial={{ opacity: 0, y: dropUp ? 10 : -10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
+                        exit={{ opacity: 0, y: dropUp ? 10 : -10 }}
                         transition={{ duration: 0.15 }}
                         className={cn(
-                            "absolute left-0 top-full w-full z-50 overflow-hidden",
-                            "mt-1.5 rounded-2xl border border-line-soft bg-card shadow-float",
+                            "absolute left-0 w-full z-50 overflow-hidden",
+                            dropUp ? "bottom-full mb-1.5" : "top-full mt-1.5",
+                            "rounded-2xl border border-line-soft bg-card shadow-float",
                         )}
                     >
                         {/* Поле поиска (если включено) */}

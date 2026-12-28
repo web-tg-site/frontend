@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Building2, Check, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import {
     CONTRACTS,
     crmApi,
@@ -27,7 +27,7 @@ import {
 } from "@/shared/admin";
 import { useConfirm } from "@/shared/lib/confirm-dialog";
 import { todayMskIso } from "@/shared/lib/report-period";
-import { getErrorMessage, toRublesInput } from "@/shared/utils";
+import { cn, getErrorMessage, toRublesInput } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { DealNotFound } from "./deal-not-found";
 
@@ -41,6 +41,91 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const LINK_CLASS = "text-accent hover:underline";
+
+const Money = ({
+    label,
+    accent = false,
+    children,
+}: {
+    label: string;
+    accent?: boolean;
+    children: ReactNode;
+}) => (
+    <div className="rounded-[14px] bg-surface-2 px-4 py-3">
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd
+            className={cn(
+                "mt-0.5 text-[16px] font-semibold tabular-nums",
+                accent ? "text-accent" : "text-ink",
+            )}
+        >
+            {children}
+        </dd>
+    </div>
+);
+
+/** Строка статуса денег: зелёная галочка или жёлтый кружок, справа действие */
+const StatusLine = ({
+    done,
+    title,
+    action,
+}: {
+    done: boolean;
+    title: string;
+    action?: ReactNode;
+}) => (
+    <div
+        className={cn(
+            "flex min-h-[52px] items-center gap-3 rounded-[14px] px-4 py-2",
+            done ? "bg-positive-soft" : "bg-warning-soft",
+        )}
+    >
+        <span
+            className={cn(
+                "grid h-6 w-6 shrink-0 place-items-center rounded-full text-white",
+                done ? "bg-positive" : "bg-warning",
+            )}
+        >
+            {done ? <Check size={14} /> : <Clock size={13} />}
+        </span>
+        <span className="min-w-0 flex-1 text-[13px] font-medium text-ink">
+            {title}
+        </span>
+        {action}
+    </div>
+);
+
+/** Сколько из суммы уже прошло: полоса с подписью */
+const Progress = ({
+    label,
+    done,
+    total,
+}: {
+    label: string;
+    done: number;
+    total: number;
+}) => {
+    const share = total > 0 ? Math.min(100, (done / total) * 100) : 0;
+    return (
+        <div className="min-w-0 flex-1">
+            <div className="flex justify-between gap-3 text-[13px]">
+                <span className="text-muted">{label}</span>
+                <span className="font-medium text-ink tabular-nums">
+                    {format.rub(done)} из {format.rub(total)}
+                </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+                <div
+                    className={cn(
+                        "h-full rounded-full transition-all duration-500",
+                        share >= 100 ? "bg-positive" : "bg-accent",
+                    )}
+                    style={{ width: `${share}%` }}
+                />
+            </div>
+        </div>
+    );
+};
 
 export const DealPage = ({ id }: { id: number }) => {
     const router = useRouter();
@@ -116,8 +201,9 @@ export const DealPage = ({ id }: { id: number }) => {
                                 {" · "}
                                 <Link
                                     href={`/admin/clients/${deal.clientId}`}
-                                    className={LINK_CLASS}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[13px] font-medium text-ink shadow-card transition hover:text-accent"
                                 >
+                                    <Building2 size={14} />
                                     {deal.client}
                                 </Link>
                             </>
@@ -201,177 +287,185 @@ export const DealPage = ({ id }: { id: number }) => {
                 />
             </div>
 
+            {deal.placements.length > 0 && (
+                <div className="flex flex-col gap-5 rounded-card bg-card px-6 py-5 shadow-card md:flex-row md:gap-10">
+                    <Progress
+                        label="Клиент оплатил"
+                        done={deal.received}
+                        total={deal.total}
+                    />
+                    <Progress
+                        label="Выплачено админам"
+                        done={deal.paidOut}
+                        total={deal.cost}
+                    />
+                </div>
+            )}
+
             <AdminSectionCard
-                title="Размещения"
-                description="«Оплачено» — клиент заплатил за размещение, «Выплачено» — мы рассчитались с админом"
+                title={`Размещения · ${deal.placements.length}`}
+                description="Каналы, в которых размещается клиент: сколько он платит, сколько отдаём админу и что уже оплачено"
             >
                 {deal.placements.length === 0 ? (
                     <p className="text-[13px] text-muted">
                         Каналы не добавлены. Нажмите «Изменить», чтобы добавить.
                     </p>
                 ) : (
-                    <div className="custom-scrollbar overflow-x-auto">
-                        <table className="w-full min-w-[880px] text-left text-[13px] tabular-nums">
-                            <thead className="text-xs text-muted">
-                                <tr className="border-b border-line">
-                                    <th className="py-2 pr-4 font-medium">
-                                        Канал
-                                    </th>
-                                    <th className="py-2 pr-4 font-medium">
-                                        Выход
-                                    </th>
-                                    <th className="py-2 pr-4 text-right font-medium">
-                                        Клиент
-                                    </th>
-                                    <th className="py-2 pr-4 text-right font-medium">
-                                        Каналу
-                                    </th>
-                                    <th className="py-2 pr-4 text-right font-medium">
-                                        Клиент оплатил
-                                    </th>
-                                    <th className="py-2 text-right font-medium">
-                                        Выплата
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {deal.placements.map((item) => (
-                                    <tr
-                                        key={item.id}
-                                        className="border-b border-line-soft last:border-0"
-                                    >
-                                        <td className="py-3 pr-4">
-                                            <b className="block text-[15px] font-medium">
+                    <ul className="grid gap-3">
+                        {deal.placements.map((item, index) => {
+                            const clientPaid =
+                                item.clientPrice > 0 &&
+                                item.received >= item.clientPrice;
+                            const ours = item.ownChannel
+                                ? item.clientPrice
+                                : item.clientPrice - item.cost;
+                            return (
+                                <li
+                                    key={item.id}
+                                    className="rounded-[20px] border border-line p-5"
+                                >
+                                    <div className="flex flex-wrap items-start gap-3">
+                                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-[13px] font-semibold text-on-ink">
+                                            {index + 1}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <b className="block truncate text-[16px] font-semibold text-ink">
                                                 {item.channelName}
                                             </b>
                                             <small className="text-xs text-muted">
                                                 {[
                                                     item.format,
-                                                    item.erid &&
-                                                        `erid ${item.erid}`,
-                                                    item.commissionPercent !==
-                                                        null &&
-                                                        `наши ${format.percent(item.commissionPercent)}`,
+                                                    item.publishAt
+                                                        ? `выход ${format.day(item.publishAt)}`
+                                                        : "дата выхода не назначена",
                                                     item.seller &&
                                                         `продал ${item.seller.name}`,
+                                                    item.erid &&
+                                                        `erid ${item.erid}`,
                                                 ]
                                                     .filter(Boolean)
                                                     .join(" · ")}
                                             </small>
-                                            {item.terms && (
-                                                <small className="block text-xs text-muted whitespace-pre-wrap">
-                                                    {item.terms}
-                                                </small>
-                                            )}
-                                        </td>
-                                        <td className="py-3 pr-4 text-muted">
-                                            {item.publishAt
-                                                ? format.day(item.publishAt)
-                                                : "Не назначен"}
-                                        </td>
-                                        <td className="py-3 pr-4 text-right font-medium">
+                                        </div>
+                                        {showMethods && (
+                                            <AdminBadge tone="muted">
+                                                {PAY_METHODS[item.payMethod]}
+                                            </AdminBadge>
+                                        )}
+                                    </div>
+
+                                    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                        <Money label="Клиент платит">
                                             {format.rub(item.clientPrice)}
-                                        </td>
-                                        <td className="py-3 pr-4 text-right font-medium">
+                                        </Money>
+                                        <Money label="Админу">
                                             {item.ownChannel
-                                                ? "—"
+                                                ? "Наш канал"
                                                 : format.rub(item.cost)}
-                                        </td>
-                                        <td className="py-3 pr-4">
-                                            <div className="flex items-center justify-end gap-2">
-                                                {showMethods && (
-                                                    <AdminBadge tone="muted">
-                                                        {
-                                                            PAY_METHODS[
-                                                                item.payMethod
-                                                            ]
+                                        </Money>
+                                        <Money label="Нам" accent>
+                                            {format.rub(ours)}
+                                        </Money>
+                                        <Money label="Наш %">
+                                            {item.ownChannel
+                                                ? "100 %"
+                                                : format.percent(
+                                                      item.commissionPercent ??
+                                                          (item.clientPrice > 0
+                                                              ? Math.round(
+                                                                    (ours /
+                                                                        item.clientPrice) *
+                                                                        1000,
+                                                                ) / 10
+                                                              : null),
+                                                  )}
+                                        </Money>
+                                    </dl>
+
+                                    {item.terms && (
+                                        <p className="mt-3 rounded-[14px] bg-surface-2 px-4 py-3 text-[13px] whitespace-pre-wrap text-ink">
+                                            <span className="text-muted">
+                                                Условия:{" "}
+                                            </span>
+                                            {item.terms}
+                                        </p>
+                                    )}
+
+                                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                        <StatusLine
+                                            done={clientPaid}
+                                            title={
+                                                clientPaid
+                                                    ? "Клиент оплатил"
+                                                    : `Клиент должен ${format.rub(item.clientPrice - item.received)}`
+                                            }
+                                            action={
+                                                clientPaid ? undefined : (
+                                                    <AdminButton
+                                                        className="min-h-9 px-4 py-1.5 text-[13px]"
+                                                        disabled={
+                                                            markPaid.isPending ||
+                                                            deal.cancelled
                                                         }
-                                                    </AdminBadge>
-                                                )}
-                                                {item.received >=
-                                                    item.clientPrice &&
-                                                item.clientPrice > 0 ? (
-                                                    <AdminBadge tone="positive">
+                                                        onClick={() =>
+                                                            markPaid.mutate({
+                                                                dealId: id,
+                                                                id: item.id,
+                                                                paidAt: todayMskIso(),
+                                                            })
+                                                        }
+                                                    >
                                                         Оплачено
-                                                    </AdminBadge>
-                                                ) : (
-                                                    <>
-                                                        <AdminBadge tone="warning">
-                                                            Долг{" "}
-                                                            {format.rub(
-                                                                item.clientPrice -
-                                                                    item.received,
-                                                            )}
-                                                        </AdminBadge>
-                                                        <AdminButton
-                                                            variant="secondary"
-                                                            className="min-h-8 px-3 py-1 text-xs"
-                                                            disabled={
-                                                                markPaid.isPending ||
-                                                                deal.cancelled
-                                                            }
-                                                            onClick={() =>
-                                                                markPaid.mutate(
-                                                                    {
-                                                                        dealId: id,
-                                                                        id: item.id,
-                                                                        paidAt: todayMskIso(),
-                                                                    },
-                                                                )
-                                                            }
-                                                        >
-                                                            Оплачено
-                                                        </AdminButton>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td className="py-3">
-                                            <div className="flex items-center justify-end gap-2">
-                                                {item.ownChannel ? (
-                                                    <AdminBadge tone="muted">
-                                                        Наш канал
-                                                    </AdminBadge>
-                                                ) : (
-                                                    <>
-                                                        {item.paidAt && (
-                                                            <AdminBadge tone="positive">
-                                                                {format.day(
-                                                                    item.paidAt,
-                                                                )}
-                                                            </AdminBadge>
-                                                        )}
-                                                        <AdminButton
-                                                            variant="secondary"
-                                                            className="min-h-8 px-3 py-1 text-xs"
-                                                            disabled={
-                                                                setPayout.isPending
-                                                            }
-                                                            onClick={() =>
-                                                                setPayout.mutate(
-                                                                    {
-                                                                        dealId: id,
-                                                                        id: item.id,
-                                                                        paidAt: item.paidAt
-                                                                            ? null
-                                                                            : todayMskIso(),
-                                                                    },
-                                                                )
-                                                            }
-                                                        >
-                                                            {item.paidAt
-                                                                ? "Снять"
-                                                                : "Выплачено"}
-                                                        </AdminButton>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                                    </AdminButton>
+                                                )
+                                            }
+                                        />
+                                        {item.ownChannel ? (
+                                            <StatusLine
+                                                done
+                                                title="Наш канал: платить некому"
+                                            />
+                                        ) : (
+                                            <StatusLine
+                                                done={Boolean(item.paidAt)}
+                                                title={
+                                                    item.paidAt
+                                                        ? `Админу выплачено ${format.day(item.paidAt)}`
+                                                        : `Админу к выплате ${format.rub(item.cost)}`
+                                                }
+                                                action={
+                                                    <AdminButton
+                                                        variant={
+                                                            item.paidAt
+                                                                ? "secondary"
+                                                                : "primary"
+                                                        }
+                                                        className="min-h-9 px-4 py-1.5 text-[13px]"
+                                                        disabled={
+                                                            setPayout.isPending
+                                                        }
+                                                        onClick={() =>
+                                                            setPayout.mutate({
+                                                                dealId: id,
+                                                                id: item.id,
+                                                                paidAt: item.paidAt
+                                                                    ? null
+                                                                    : todayMskIso(),
+                                                            })
+                                                        }
+                                                    >
+                                                        {item.paidAt
+                                                            ? "Снять"
+                                                            : "Выплачено"}
+                                                    </AdminButton>
+                                                }
+                                            />
+                                        )}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 )}
             </AdminSectionCard>
 

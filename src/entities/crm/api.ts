@@ -24,7 +24,6 @@ import type {
     Manager,
     Overview,
     PayMethod,
-    QuickSalePayload,
     SiteAnalytics,
 } from "./types";
 
@@ -196,8 +195,6 @@ export const crmApi = {
         method?: PayMethod;
         placementId?: number;
     }) => send("post", `/deals/${dealId}/payments`, data),
-    quickSale: (data: QuickSalePayload) =>
-        send<Deal>("post", "/deals/quick-sale", data),
     markPlacementPaid: ({
         dealId,
         id,

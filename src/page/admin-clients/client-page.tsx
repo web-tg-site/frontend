@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Mail, Pencil, Phone, Plus, Send, Star, Trash2 } from "lucide-react";
 import {
     crmApi,
     DEAL_STAGES,
@@ -33,6 +33,48 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
             {children || "—"}
         </dd>
     </div>
+);
+
+/** Российский номер: 8 или 7 и 10 цифр → +7 999 123-45-67 */
+const phoneHref = (value: string) => {
+    const digits = value.replace(/\D/g, "");
+    return digits.length === 11 && /^[78]/.test(digits)
+        ? `+7${digits.slice(1)}`
+        : value.replace(/[^\d+]/g, "");
+};
+
+const formatPhone = (value: string) => {
+    const href = phoneHref(value);
+    const match = /^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(href);
+    return match ? `+7 ${match[1]} ${match[2]}-${match[3]}-${match[4]}` : value;
+};
+
+/** Кнопка связи с контактом: иконка и значение, по нажатию открывает Telegram, звонок или почту */
+const ContactButton = ({
+    href,
+    icon,
+    label,
+    external = false,
+    children,
+}: {
+    href: string;
+    icon: ReactNode;
+    label: string;
+    external?: boolean;
+    children: ReactNode;
+}) => (
+    <a
+        href={href}
+        title={label}
+        aria-label={`${label}: ${String(children)}`}
+        {...(external && { target: "_blank", rel: "noreferrer" })}
+        className="group inline-flex max-w-full items-center gap-2 rounded-full bg-surface py-1.5 pr-4 pl-1.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition duration-200 hover:bg-accent hover:text-white active:scale-97"
+    >
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition duration-200 group-hover:bg-white/20 group-hover:text-white">
+            {icon}
+        </span>
+        <span className="truncate">{children}</span>
+    </a>
 );
 
 const telegramUrl = (value: string) =>
@@ -220,34 +262,36 @@ export const ClientPage = ({ id }: { id: number }) => {
                                             {contact.role}
                                         </small>
                                     )}
-                                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+                                    <div className="mt-3 flex flex-wrap gap-2">
                                         {contact.telegram && (
-                                            <a
+                                            <ContactButton
                                                 href={telegramUrl(
                                                     contact.telegram,
                                                 )}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className={LINK_CLASS}
+                                                external
+                                                icon={<Send size={15} />}
+                                                label="Написать в Telegram"
                                             >
                                                 {contact.telegram}
-                                            </a>
+                                            </ContactButton>
                                         )}
                                         {contact.phone && (
-                                            <a
-                                                href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-                                                className={LINK_CLASS}
+                                            <ContactButton
+                                                href={`tel:${phoneHref(contact.phone)}`}
+                                                icon={<Phone size={15} />}
+                                                label="Позвонить"
                                             >
-                                                {contact.phone}
-                                            </a>
+                                                {formatPhone(contact.phone)}
+                                            </ContactButton>
                                         )}
                                         {contact.email && (
-                                            <a
+                                            <ContactButton
                                                 href={`mailto:${contact.email}`}
-                                                className={LINK_CLASS}
+                                                icon={<Mail size={15} />}
+                                                label="Написать письмо"
                                             >
                                                 {contact.email}
-                                            </a>
+                                            </ContactButton>
                                         )}
                                     </div>
                                 </li>

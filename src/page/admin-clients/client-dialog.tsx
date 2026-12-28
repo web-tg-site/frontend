@@ -45,15 +45,18 @@ const emptyContact = (isPrimary = false): ContactDraft => ({
 /** Карточка клиента: создание и правка в одном окне, как в OVEL CRM */
 export const ClientDialog = ({
     client,
+    defaultName = "",
     onClose,
     onSaved,
 }: {
     client?: ClientDetail;
+    /** Имя для нового клиента, например из заявки */
+    defaultName?: string;
     onClose: () => void;
     onSaved?: (client: ClientDetail) => void;
 }) => {
     const managers = useManagers();
-    const [name, setName] = useState(client?.name ?? "");
+    const [name, setName] = useState(client?.name ?? defaultName);
     const [legalName, setLegalName] = useState(client?.legalName ?? "");
     const [taxId, setTaxId] = useState(client?.taxId ?? "");
     const [activity, setActivity] = useState(client?.activity ?? "");
@@ -247,12 +250,18 @@ export const ClientDialog = ({
                                 <AdminIconButton
                                     label={
                                         item.isPrimary
-                                            ? "Основной контакт"
+                                            ? "Основной контакт. Нажмите, чтобы снять"
                                             : "Сделать основным"
+                                    }
+                                    aria-pressed={item.isPrimary}
+                                    className={
+                                        item.isPrimary
+                                            ? "bg-accent! text-white! hover:bg-accent! hover:opacity-90"
+                                            : undefined
                                     }
                                     onClick={() =>
                                         patchContact(item.key, {
-                                            isPrimary: true,
+                                            isPrimary: !item.isPrimary,
                                         })
                                     }
                                 >

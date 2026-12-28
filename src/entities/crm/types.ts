@@ -368,21 +368,3 @@ export interface ClientPayload {
 }
 
 /** Продажа одной строкой, как в «SM Продажи» */
-export interface QuickSalePayload {
-    dealId?: number;
-    clientId?: number;
-    clientName?: string;
-    channelId?: number;
-    channelName: string;
-    format?: string;
-    publishAt: string;
-    clientPrice: number;
-    commissionPercent?: number | null;
-    cost?: number | null;
-    ownChannel: boolean;
-    payMethod: PayMethod;
-    paid: boolean;
-    paidAt?: string;
-    sellerId?: number | null;
-    terms?: string;
-}
