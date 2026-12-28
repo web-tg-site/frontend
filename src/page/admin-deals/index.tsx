@@ -96,8 +96,11 @@ export const AdminDeals = () => {
                 <AdminMetricCard
                     emphasis
                     label="Маржа открытых РК"
-                    value={format.rub(sum(open, (d) => d.margin))}
-                    hint="Если клиенты заплатят полностью"
+                    value={format.share(
+                        sum(open, (d) => d.margin),
+                        sum(open, (d) => d.total),
+                    )}
+                    hint={`${format.rub(sum(open, (d) => d.margin))}, если клиенты заплатят полностью`}
                 />
             </div>
 
@@ -176,8 +179,13 @@ export const AdminDeals = () => {
                         <span className="pr-2 text-right text-muted">
                             {format.rub(deal.received)}
                         </span>
-                        <span className="pr-2 text-right font-medium">
-                            {format.rub(deal.margin)}
+                        <span className="pr-2 text-right">
+                            <b className="block font-semibold">
+                                {format.share(deal.margin, deal.total)}
+                            </b>
+                            <small className="text-xs text-muted">
+                                {format.rub(deal.margin)}
+                            </small>
                         </span>
                         <span className="truncate text-muted">
                             {deal.manager?.name ?? "Не назначен"}

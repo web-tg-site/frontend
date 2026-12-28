@@ -1,21 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
     Archive,
     ArrowDownToLine,
-    ArrowUpFromLine,
-    History,
+    ArrowUpRight,
     Pencil,
-    PiggyBank,
     Plus,
     Trash2,
 } from "lucide-react";
 import {
     crmApi,
     format,
+    FUND_ICONS,
+    FundIcon,
     useCrmAction,
-    useFundHistory,
+    useExpenseForm,
     useFunds,
     type Fund,
 } from "@/entities/crm";
@@ -48,6 +49,7 @@ const FundDialog = ({
 }) => {
     const [name, setName] = useState(fund?.name ?? "");
     const [offbook, setOffbook] = useState(false);
+    const [icon, setIcon] = useState(fund?.icon ?? FUND_ICONS[0].key);
     const [description, setDescription] = useState(fund?.description ?? "");
     const [showErrors, setShowErrors] = useState(false);
     const save = useCrmAction(crmApi.saveFund, {
@@ -70,6 +72,7 @@ const FundDialog = ({
                     id: fund?.id,
                     name: name.trim(),
                     description: description.trim(),
+                    icon,
                     ...(!fund && { offbook }),
                 });
             }}
@@ -88,6 +91,32 @@ const FundDialog = ({
                             : undefined
                     }
                 />
+            </AdminField>
+            <AdminField label="Иконка" as="div">
+                <div className="grid grid-cols-6 gap-2 sm:grid-cols-9">
+                    {FUND_ICONS.map((item) => {
+                        const Icon = item.icon;
+                        const active = icon === item.key;
+                        return (
+                            <button
+                                key={item.key}
+                                type="button"
+                                title={item.label}
+                                aria-label={item.label}
+                                aria-pressed={active}
+                                onClick={() => setIcon(item.key)}
+                                className={cn(
+                                    "grid aspect-square cursor-pointer place-items-center rounded-[14px] transition-colors",
+                                    active
+                                        ? "bg-accent text-white"
+                                        : "bg-surface-2 text-muted hover:text-ink",
+                                )}
+                            >
+                                <Icon size={18} />
+                            </button>
+                        );
+                    })}
+                </div>
             </AdminField>
             {!fund && canOffbook && (
                 <AdminField
@@ -134,67 +163,40 @@ const FundDialog = ({
     );
 };
 
-/** Пополнение со счёта или возврат на счёт */
-const MoveDialog = ({
-    fund,
-    mode,
-    freeCash,
-    onClose,
-}: {
-    fund: Fund;
-    mode: "deposit" | "withdraw";
-    freeCash: number;
-    onClose: () => void;
-}) => {
+type FundAction = "deposit" | "expense";
+
+/** Пополнение фонда со счёта */
+const useDepositForm = (fund: Fund, freeCash: number, onDone: () => void) => {
     const [amount, setAmount] = useState("");
     const [movedAt, setMovedAt] = useState(todayMskIso());
     const [note, setNote] = useState("");
     const [showErrors, setShowErrors] = useState(false);
-    const deposit = mode === "deposit";
     const save = useCrmAction(crmApi.moveFund, {
-        success: deposit ? "Фонд пополнен" : "Деньги вернулись на счёт",
+        success: "Фонд пополнен",
         silentError: true,
-        onDone: onClose,
+        onDone,
     });
     const kopecks = parseRubles(amount);
-    const amountOk =
-        kopecks !== null && kopecks > 0 && (deposit || kopecks <= fund.balance);
+    const amountOk = kopecks !== null && kopecks > 0;
 
-    return (
-        <AdminModal
-            isOpen
-            title={deposit ? `Пополнить «${fund.name}»` : `Вернуть на счёт`}
-            confirmText={deposit ? "Пополнить" : "Вернуть"}
-            error={getErrorMessage(save.error)}
-            loading={save.isPending}
-            onConfirm={() => {
-                setShowErrors(true);
-                if (!amountOk || !movedAt || kopecks === null) return;
-                save.mutate({
-                    id: fund.id,
-                    amount: deposit ? kopecks : -kopecks,
-                    movedAt,
-                    note: note.trim(),
-                });
-            }}
-            onClose={onClose}
-        >
-            <div className="grid grid-cols-2 gap-2 text-[13px]">
-                <div className="rounded-[14px] bg-surface-2 px-4 py-3">
-                    <span className="text-muted">Свободно на счёте</span>
-                    <b className="mt-0.5 block text-[16px] font-semibold tabular-nums">
-                        {format.rub(freeCash)}
-                    </b>
-                </div>
-                <div className="rounded-[14px] bg-surface-2 px-4 py-3">
-                    <span className="text-muted">В фонде</span>
-                    <b className="mt-0.5 block text-[16px] font-semibold tabular-nums">
-                        {format.rub(fund.balance)}
-                    </b>
-                </div>
-            </div>
+    const submit = () => {
+        setShowErrors(true);
+        if (!amountOk || !movedAt || kopecks === null) return;
+        save.mutate({
+            id: fund.id,
+            amount: kopecks,
+            movedAt,
+            note: note.trim(),
+        });
+    };
+
+    const body = (
+        <>
             <div className="grid gap-4 sm:grid-cols-2">
-                <AdminField label="Сумма, ₽">
+                <AdminField
+                    label="Сумма, ₽"
+                    hint={`Свободно на счёте ${format.rub(freeCash)}`}
+                >
                     <AdminInput
                         autoFocus
                         inputMode="decimal"
@@ -203,12 +205,8 @@ const MoveDialog = ({
                         onChange={(event) => setAmount(event.target.value)}
                         error={
                             showErrors && !amountOk
-                                ? deposit
-                                    ? "Сумма больше нуля"
-                                    : `Не больше ${format.rub(fund.balance)}`
-                                : deposit &&
-                                    kopecks !== null &&
-                                    kopecks > freeCash
+                                ? "Сумма больше нуля"
+                                : kopecks !== null && kopecks > freeCash
                                   ? "Больше, чем свободно на счёте по данным CRM"
                                   : undefined
                         }
@@ -231,122 +229,113 @@ const MoveDialog = ({
                     onChange={(event) => setNote(event.target.value)}
                 />
             </AdminField>
-        </AdminModal>
+        </>
     );
+
+    return {
+        body,
+        submit,
+        pending: save.isPending,
+        error: getErrorMessage(save.error),
+    };
 };
 
-/** История фонда: пополнения, возвраты и расходы */
-const HistoryDialog = ({
+/** Окно фонда: вкладки «Пополнить» и «Расход» */
+const FundActionDialog = ({
     fund,
-    canManage,
+    initial,
+    freeCash,
     onClose,
 }: {
     fund: Fund;
-    canManage: boolean;
+    initial: FundAction;
+    freeCash: number;
     onClose: () => void;
 }) => {
-    const { data, isLoading } = useFundHistory(fund.id);
-    const { confirm } = useConfirm();
-    const remove = useCrmAction(crmApi.deleteFundMove, {
-        success: "Запись удалена",
-    });
+    const [action, setAction] = useState<FundAction>(initial);
+    const deposit = useDepositForm(fund, freeCash, onClose);
+    const expense = useExpenseForm({ fixedFundId: fund.id, onDone: onClose });
+    const form = action === "deposit" ? deposit : expense;
 
     return (
         <AdminModal
             isOpen
-            size="wide"
-            title={`История: ${fund.name}`}
-            showConfirmButton={false}
-            onConfirm={onClose}
+            title={fund.name}
+            confirmText={action === "deposit" ? "Пополнить" : "Записать расход"}
+            error={form.error}
+            loading={form.pending}
+            onConfirm={form.submit}
             onClose={onClose}
         >
-            {isLoading && <AdminLoading />}
-            {data && data.items.length === 0 && (
-                <p className="text-[14px] text-muted">
-                    По фонду ещё не было денег.
-                </p>
-            )}
-            <ul className="grid gap-2">
-                {data?.items.map((item) => (
-                    <li
-                        key={item.key}
-                        className="flex items-center gap-3 rounded-[16px] bg-surface-2 px-4 py-3"
-                    >
-                        <span
+            <div className="flex items-center justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-3">
+                <span className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-soft text-accent">
+                        <FundIcon icon={fund.icon} size={18} />
+                    </span>
+                    <span className="text-[13px] text-muted">В фонде</span>
+                </span>
+                <b className="text-[20px] font-semibold tabular-nums">
+                    {format.rub(fund.balance)}
+                </b>
+            </div>
+            <div
+                className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1"
+                role="tablist"
+            >
+                {(
+                    [
+                        {
+                            value: "deposit",
+                            label: "Пополнить",
+                            icon: ArrowDownToLine,
+                        },
+                        {
+                            value: "expense",
+                            label: "Расход",
+                            icon: ArrowUpRight,
+                        },
+                    ] as const
+                ).map((tab) => {
+                    const Icon = tab.icon;
+                    const active = action === tab.value;
+                    return (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setAction(tab.value)}
                             className={cn(
-                                "grid h-9 w-9 shrink-0 place-items-center rounded-full text-white",
-                                item.amount > 0 ? "bg-positive" : "bg-ink",
+                                "flex cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors",
+                                active
+                                    ? "bg-card text-ink shadow-card"
+                                    : "text-muted hover:text-ink",
                             )}
                         >
-                            {item.amount > 0 ? (
-                                <ArrowDownToLine size={16} />
-                            ) : (
-                                <ArrowUpFromLine size={16} />
-                            )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <b className="block truncate text-[14px] font-medium text-ink">
-                                {item.title}
-                            </b>
-                            <small className="block truncate text-xs text-muted">
-                                {[
-                                    format.day(item.day),
-                                    item.subtitle,
-                                    item.note,
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </small>
-                        </span>
-                        <b
-                            className={cn(
-                                "text-[15px] font-semibold tabular-nums",
-                                item.amount > 0 ? "text-positive" : "text-ink",
-                            )}
-                        >
-                            {item.amount > 0 ? "+" : "−"}
-                            {format.rub(Math.abs(item.amount))}
-                        </b>
-                        {canManage && item.moveId && (
-                            <AdminIconButton
-                                label="Удалить запись"
-                                tone="danger"
-                                onClick={() =>
-                                    confirm({
-                                        title: "Удалить запись?",
-                                        description: `${item.title} на ${format.rub(Math.abs(item.amount))}.`,
-                                        confirmText: "Удалить",
-                                        cancelText: "Назад",
-                                        onConfirm: async () => {
-                                            await remove
-                                                .mutateAsync({
-                                                    id: fund.id,
-                                                    moveId: item.moveId!,
-                                                })
-                                                .catch(() => undefined);
-                                        },
-                                    })
-                                }
-                            >
-                                <Trash2 size={15} />
-                            </AdminIconButton>
-                        )}
-                    </li>
-                ))}
-            </ul>
-            {data && data.items.some((item) => item.expenseId) && (
-                <p className="text-xs text-muted">
-                    Расходы из фонда меняются и удаляются в разделе «Финансы».
-                </p>
-            )}
+                            <Icon size={15} /> {tab.label}
+                        </button>
+                    );
+                })}
+            </div>
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                    key={action}
+                    initial={{ opacity: 0, x: action === "deposit" ? -12 : 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: action === "deposit" ? 12 : -12 }}
+                    transition={{ duration: 0.18 }}
+                    className="flex flex-col gap-3"
+                >
+                    {form.body}
+                </motion.div>
+            </AnimatePresence>
         </AdminModal>
     );
 };
 
 type Dialog =
     | { type: "fund"; fund?: Fund }
-    | { type: "move"; fund: Fund; mode: "deposit" | "withdraw" }
-    | { type: "history"; fund: Fund }
+    | { type: "action"; fund: Fund; action: FundAction }
     | null;
 
 export const AdminFunds = () => {
@@ -368,6 +357,28 @@ export const AdminFunds = () => {
     const inFunds = active.reduce((sum, fund) => sum + fund.balance, 0);
     const shown = showArchived ? [...active, ...archived] : active;
 
+    const archiveOrDelete = (fund: Fund) => {
+        const used = fund.deposited || fund.spent;
+        if (used) {
+            archive.mutate({
+                id: fund.id,
+                name: fund.name,
+                description: fund.description ?? "",
+                archived: !fund.archived,
+            });
+            return;
+        }
+        confirm({
+            title: "Удалить фонд?",
+            description: `«${fund.name}». По нему не было денег.`,
+            confirmText: "Удалить",
+            cancelText: "Назад",
+            onConfirm: async () => {
+                await remove.mutateAsync(fund.id).catch(() => undefined);
+            },
+        });
+    };
+
     return (
         <div className="grid grid-cols-1 gap-4">
             <AdminPageHeader title="Настройки" />
@@ -376,7 +387,7 @@ export const AdminFunds = () => {
             <AdminPageHeader
                 className="mb-0"
                 title="Фонды"
-                description="Откладываем деньги со счёта под цели: зарплаты, налоги, резерв. Расходы из фонда записываются в «Финансах» → «Операция» → «Расход»"
+                description="Откладываем деньги со счёта под цели: зарплаты, налоги, резерв. Пополнить фонд или записать расход можно прямо из карточки"
                 actions={
                     canManage && (
                         <AdminButton
@@ -392,7 +403,7 @@ export const AdminFunds = () => {
                 <AdminLoading />
             ) : (
                 <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <AdminMetricCard
                             emphasis
                             label="Свободно на счёте"
@@ -403,13 +414,6 @@ export const AdminFunds = () => {
                             label="Всего в фондах"
                             value={format.rub(inFunds)}
                             hint={`Фондов: ${active.length}`}
-                        />
-                        <AdminMetricCard
-                            label="Потрачено из фондов"
-                            value={format.rub(
-                                active.reduce((sum, f) => sum + f.spent, 0),
-                            )}
-                            hint="За всё время"
                         />
                     </div>
 
@@ -440,8 +444,11 @@ export const AdminFunds = () => {
                                     )}
                                 >
                                     <div className="flex items-start gap-3">
-                                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                                            <PiggyBank size={20} />
+                                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-accent-soft text-accent">
+                                            <FundIcon
+                                                icon={fund.icon}
+                                                size={22}
+                                            />
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <h3 className="flex items-center gap-2 text-[17px] font-semibold text-ink">
@@ -454,7 +461,7 @@ export const AdminFunds = () => {
                                                     </span>
                                                 )}
                                             </h3>
-                                            <p className="line-clamp-2 text-[13px] text-muted">
+                                            <p className="line-clamp-1 text-[13px] text-muted">
                                                 {fund.archived
                                                     ? "В архиве"
                                                     : fund.description ||
@@ -462,81 +469,19 @@ export const AdminFunds = () => {
                                             </p>
                                         </div>
                                         {canManage && (
-                                            <AdminIconButton
-                                                label="Изменить"
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: "fund",
-                                                        fund,
-                                                    })
-                                                }
-                                            >
-                                                <Pencil size={15} />
-                                            </AdminIconButton>
-                                        )}
-                                    </div>
-
-                                    <div className="mt-5">
-                                        <span className="text-xs text-muted">
-                                            Остаток
-                                        </span>
-                                        <b className="block text-[30px] leading-tight font-semibold tracking-tight text-ink tabular-nums">
-                                            {format.rub(fund.balance)}
-                                        </b>
-                                        <span className="text-[13px] text-muted tabular-nums">
-                                            Пополнено{" "}
-                                            {format.rub(fund.deposited)} ·
-                                            потрачено {format.rub(fund.spent)}
-                                        </span>
-                                    </div>
-
-                                    <div className="mt-5 flex flex-wrap gap-2">
-                                        {canManage && !fund.archived && (
-                                            <>
-                                                <AdminButton
+                                            <div className="flex gap-1">
+                                                <AdminIconButton
+                                                    label="Изменить"
                                                     onClick={() =>
                                                         setDialog({
-                                                            type: "move",
+                                                            type: "fund",
                                                             fund,
-                                                            mode: "deposit",
                                                         })
                                                     }
                                                 >
-                                                    <ArrowDownToLine
-                                                        size={15}
-                                                    />{" "}
-                                                    Пополнить
-                                                </AdminButton>
-                                                {fund.balance > 0 && (
-                                                    <AdminButton
-                                                        variant="secondary"
-                                                        onClick={() =>
-                                                            setDialog({
-                                                                type: "move",
-                                                                fund,
-                                                                mode: "withdraw",
-                                                            })
-                                                        }
-                                                    >
-                                                        На счёт
-                                                    </AdminButton>
-                                                )}
-                                            </>
-                                        )}
-                                        <div className="ml-auto flex gap-1">
-                                            <AdminIconButton
-                                                label="История"
-                                                onClick={() =>
-                                                    setDialog({
-                                                        type: "history",
-                                                        fund,
-                                                    })
-                                                }
-                                            >
-                                                <History size={15} />
-                                            </AdminIconButton>
-                                            {canManage &&
-                                                fund.balance === 0 && (
+                                                    <Pencil size={15} />
+                                                </AdminIconButton>
+                                                {fund.balance === 0 && (
                                                     <AdminIconButton
                                                         label={
                                                             fund.deposited ||
@@ -548,38 +493,9 @@ export const AdminFunds = () => {
                                                         }
                                                         tone="danger"
                                                         onClick={() =>
-                                                            fund.deposited ||
-                                                            fund.spent
-                                                                ? archive.mutate(
-                                                                      {
-                                                                          id: fund.id,
-                                                                          name: fund.name,
-                                                                          description:
-                                                                              fund.description ??
-                                                                              "",
-                                                                          archived:
-                                                                              !fund.archived,
-                                                                      },
-                                                                  )
-                                                                : confirm({
-                                                                      title: "Удалить фонд?",
-                                                                      description: `«${fund.name}». По нему не было денег.`,
-                                                                      confirmText:
-                                                                          "Удалить",
-                                                                      cancelText:
-                                                                          "Назад",
-                                                                      onConfirm:
-                                                                          async () => {
-                                                                              await remove
-                                                                                  .mutateAsync(
-                                                                                      fund.id,
-                                                                                  )
-                                                                                  .catch(
-                                                                                      () =>
-                                                                                          undefined,
-                                                                                  );
-                                                                          },
-                                                                  })
+                                                            archiveOrDelete(
+                                                                fund,
+                                                            )
                                                         }
                                                     >
                                                         {fund.deposited ||
@@ -592,8 +508,43 @@ export const AdminFunds = () => {
                                                         )}
                                                     </AdminIconButton>
                                                 )}
-                                        </div>
+                                            </div>
+                                        )}
                                     </div>
+
+                                    <b className="mt-6 block text-[34px] leading-tight font-semibold tracking-tight text-ink tabular-nums">
+                                        {format.rub(fund.balance)}
+                                    </b>
+
+                                    {canManage && !fund.archived && (
+                                        <div className="mt-5 grid grid-cols-2 gap-2">
+                                            <AdminButton
+                                                onClick={() =>
+                                                    setDialog({
+                                                        type: "action",
+                                                        fund,
+                                                        action: "deposit",
+                                                    })
+                                                }
+                                            >
+                                                <ArrowDownToLine size={15} />{" "}
+                                                Пополнить
+                                            </AdminButton>
+                                            <AdminButton
+                                                variant="secondary"
+                                                onClick={() =>
+                                                    setDialog({
+                                                        type: "action",
+                                                        fund,
+                                                        action: "expense",
+                                                    })
+                                                }
+                                            >
+                                                <ArrowUpRight size={15} />{" "}
+                                                Расход
+                                            </AdminButton>
+                                        </div>
+                                    )}
                                 </article>
                             ))}
                         </div>
@@ -620,18 +571,11 @@ export const AdminFunds = () => {
                     onClose={close}
                 />
             )}
-            {dialog?.type === "move" && data && (
-                <MoveDialog
+            {dialog?.type === "action" && data && (
+                <FundActionDialog
                     fund={dialog.fund}
-                    mode={dialog.mode}
+                    initial={dialog.action}
                     freeCash={data.freeCash}
-                    onClose={close}
-                />
-            )}
-            {dialog?.type === "history" && (
-                <HistoryDialog
-                    fund={dialog.fund}
-                    canManage={canManage}
                     onClose={close}
                 />
             )}

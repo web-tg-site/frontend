@@ -182,6 +182,8 @@ export interface Fund {
     archived: boolean;
     /** Фонд из денег с карты и USDT: виден только тем, кому они открыты */
     offbook: boolean;
+    /** Ключ иконки из FUND_ICONS */
+    icon: string | null;
     deposited: number;
     spent: number;
     balance: number;
@@ -222,6 +224,8 @@ export interface FinanceOverview {
     funds: {
         id: number;
         name: string;
+        icon: string | null;
+        offbook: boolean;
         balance: number;
         added: number;
         spent: number;

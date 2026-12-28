@@ -121,12 +121,11 @@ export const AdminFinance = () => {
                         />
                         <AdminMetricCard
                             label="Маржа"
-                            value={format.rub(data.summary.margin)}
-                            {...change(
-                                data,
-                                "margin",
-                                "После оплаты каналам и расходов по РК",
+                            value={format.share(
+                                data.summary.margin,
+                                data.summary.received,
                             )}
+                            hint={`${format.rub(data.summary.margin)} после оплаты каналам и расходов по РК`}
                         />
                         <AdminMetricCard
                             label="Ждём от клиентов"
@@ -157,7 +156,11 @@ export const AdminFinance = () => {
                                     key={fund.id}
                                     label={fund.name}
                                     value={format.rub(fund.balance)}
-                                    hint={`За период: +${format.rub(fund.added)}, −${format.rub(fund.spent)}`}
+                                    hint={
+                                        fund.offbook
+                                            ? "Карта и USDT"
+                                            : "В фонде"
+                                    }
                                     action={
                                         <Link
                                             href="/admin/finance/funds"

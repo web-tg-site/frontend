@@ -282,8 +282,8 @@ export const DealPage = ({ id }: { id: number }) => {
                 <AdminMetricCard
                     emphasis
                     label="Маржа"
-                    value={format.rub(deal.margin)}
-                    hint="Если клиент заплатит полностью"
+                    value={format.share(deal.margin, deal.total)}
+                    hint={`${format.rub(deal.margin)}, если клиент заплатит полностью`}
                 />
             </div>
 

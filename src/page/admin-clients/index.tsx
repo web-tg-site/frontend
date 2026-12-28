@@ -92,6 +92,10 @@ export const AdminClients = () => {
     const totalPages = getTotalPages(found.length, ADMIN_PAGINATION_PAGE_SIZE);
     const currentPage = Math.min(page, Math.max(1, totalPages));
     const active = clients.filter((client) => client.stats.activeCampaigns > 0);
+    const allTotal = sum(clients, (c) => c.stats.total);
+    const marginPercent = allTotal
+        ? (sum(clients, (c) => c.stats.margin) / allTotal) * 100
+        : null;
 
     return (
         <div>
@@ -129,8 +133,8 @@ export const AdminClients = () => {
                 <AdminMetricCard
                     emphasis
                     label="Маржа"
-                    value={format.rub(sum(clients, (c) => c.stats.margin))}
-                    hint="Если все заплатят полностью"
+                    value={format.percent(marginPercent)}
+                    hint={`${format.rub(sum(clients, (c) => c.stats.margin))}, если все заплатят полностью`}
                 />
             </div>
 
@@ -312,18 +316,21 @@ export const AdminClients = () => {
                             )}
                         </span>
                         <span className="pr-2 text-right">
-                            <Money
-                                value={client.stats.margin}
-                                className="font-medium"
-                            />
                             {client.stats.margin !== 0 &&
-                                client.stats.marginPercent !== null && (
-                                    <small className="block text-xs text-muted">
+                            client.stats.marginPercent !== null ? (
+                                <>
+                                    <span className="font-semibold">
                                         {format.percent(
                                             client.stats.marginPercent,
                                         )}
+                                    </span>
+                                    <small className="block text-xs text-muted">
+                                        {format.rub(client.stats.margin)}
                                     </small>
-                                )}
+                                </>
+                            ) : (
+                                <span className="text-subtle">—</span>
+                            )}
                         </span>
                     </button>
                 ))}

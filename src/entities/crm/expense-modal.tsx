@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Landmark, PiggyBank } from "lucide-react";
 import {
     AdminField,
     AdminInput,
     AdminModal,
-    AdminSegmentedControl,
     AdminSelect,
     AdminTextarea,
 } from "@/shared/admin";
@@ -34,6 +34,81 @@ const OTHER_PAYEE = "other";
 
 type Source = "account" | "fund";
 
+const SOURCES: {
+    value: Source;
+    title: string;
+    hint: string;
+    icon: typeof Landmark;
+}[] = [
+    {
+        value: "account",
+        title: "Со счёта",
+        hint: "Деньги компании",
+        icon: Landmark,
+    },
+    {
+        value: "fund",
+        title: "Из фонда",
+        hint: "Зарплатный, резерв",
+        icon: PiggyBank,
+    },
+];
+
+/** Крупные плашки «Со счёта» / «Из фонда» */
+const SourcePicker = ({
+    value,
+    onChange,
+}: {
+    value: Source;
+    onChange: (value: Source) => void;
+}) => (
+    <div className="grid grid-cols-2 gap-2" role="radiogroup">
+        {SOURCES.map((item) => {
+            const active = value === item.value;
+            const Icon = item.icon;
+            return (
+                <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => onChange(item.value)}
+                    className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-[16px] border px-4 py-3.5 text-left transition-colors",
+                        active
+                            ? "border-accent bg-accent-soft"
+                            : "border-transparent bg-surface-2 hover:bg-surface-3",
+                    )}
+                >
+                    <span
+                        className={cn(
+                            "grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors",
+                            active
+                                ? "bg-accent text-white"
+                                : "bg-card text-muted",
+                        )}
+                    >
+                        <Icon size={18} />
+                    </span>
+                    <span className="min-w-0">
+                        <b
+                            className={cn(
+                                "block text-[15px] font-semibold",
+                                active ? "text-accent" : "text-ink",
+                            )}
+                        >
+                            {item.title}
+                        </b>
+                        <small className="block truncate text-xs text-muted">
+                            {item.hint}
+                        </small>
+                    </span>
+                </button>
+            );
+        })}
+    </div>
+);
+
 /**
  * Поля и отправка расхода. Общий расход может идти со счёта или из фонда
  * и иметь получателя: сотрудника из CRM или человека, которого там нет.
@@ -42,12 +117,15 @@ export const useExpenseForm = ({
     expense,
     dealId = expense?.dealId ?? null,
     categories = [],
+    fixedFundId,
     onDone,
 }: {
     expense?: FinanceExpense;
     dealId?: number | null;
     /** Категории, которыми уже пользовались. */
     categories?: string[];
+    /** Расход из карточки фонда: фонд уже выбран, выбор скрыт */
+    fixedFundId?: number;
     onDone: () => void;
 }) => {
     const [title, setTitle] = useState(expense?.title ?? "");
@@ -56,10 +134,10 @@ export const useExpenseForm = ({
     const [spentAt, setSpentAt] = useState(expense?.day ?? todayMskIso());
     const [note, setNote] = useState(expense?.note ?? "");
     const [source, setSource] = useState<Source>(
-        expense?.fundId ? "fund" : "account",
+        expense?.fundId || fixedFundId ? "fund" : "account",
     );
     const [fundId, setFundId] = useState<number | null>(
-        expense?.fundId ?? null,
+        fixedFundId ?? expense?.fundId ?? null,
     );
     const [payeeId, setPayeeId] = useState<number | null>(
         expense?.payeeId ?? null,
@@ -123,21 +201,12 @@ export const useExpenseForm = ({
 
     const body = (
         <>
-            {general && (
+            {general && !fixedFundId && (
                 <AdminField label="Откуда платим" as="div">
-                    <AdminSegmentedControl<Source>
-                        aria-label="Откуда платим"
-                        tone="muted"
-                        value={source}
-                        onChange={setSource}
-                        options={[
-                            { value: "account", label: "Со счёта" },
-                            { value: "fund", label: "Из фонда" },
-                        ]}
-                    />
+                    <SourcePicker value={source} onChange={setSource} />
                 </AdminField>
             )}
-            {general && source === "fund" && (
+            {general && source === "fund" && !fixedFundId && (
                 <AdminField
                     label="Фонд"
                     as="div"
