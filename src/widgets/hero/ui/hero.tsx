@@ -44,18 +44,16 @@ export const Hero = () => {
                     </Headline>
                     
                     <div className="flex items-center gap-10 mb-7.5">
-                        {SOCIALS_IMAGES.map((s, idx) => {
-                            const isMiddle = idx === 1;
-                            
+                        {SOCIALS_IMAGES.map((s) => {
                             return (
                                 <MotionImage 
                                     width={60}
                                     height={60}
                                     src={`/socials/${s}.png`}
                                     alt={s}
-                                    key={idx}
-                                    initial={{ y: isMiddle ? 5 : -5 }}
-                                    animate={{ y: isMiddle ? -5 : 5 }}
+                                    key={s}
+                                    initial={{ y: -5 }}
+                                    animate={{ y: 5 }}
                                     transition={{
                                         duration: 3, 
                                         repeat: Infinity, 
