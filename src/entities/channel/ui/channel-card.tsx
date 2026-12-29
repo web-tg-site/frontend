@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check, Plus, Trash } from "lucide-react";
 import { Text } from "@/shared/ui";
-import { cn, formatPrice } from "@/shared/utils";
+import { cn, formatRub, groupNumber } from "@/shared/utils";
 import { ChannelCardProps } from "../types/channel-card.props";
 import { useCollections } from "@/shared/store/use-collections";
 import { SocialIcon } from "./social-icon";
@@ -133,13 +133,13 @@ export const ChannelCard = ({
 
             <div className={cn("grid-cols-2 gap-3", minCard ? "hidden" : "grid")}>
                 <BottomCard 
-                    topText={subscribers}
+                    topText={groupNumber(subscribers)}
                     bottomText="Подписчиков"
                     isAdmin={isAdmin}
                 />
 
                 <BottomCard 
-                    topText={`${formatPrice(price)}р`}
+                    topText={formatRub(price)}
                     bottomText="Стоимость"
                     isAdmin={isAdmin}
                 />

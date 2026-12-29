@@ -12,8 +12,8 @@ export const CATEGORIES = [
 
 export const SUBSCRIBER_RANGES = [
     { label: "Все", min: 0, max: Infinity },
-    { label: "от 1000 до 5000", min: 1000, max: 5000 },
-    { label: "от 5000 до 10000", min: 5000, max: 10000 },
+    { label: "от 1 000 до 5 000", min: 1000, max: 5000 },
+    { label: "от 5 000 до 10 000", min: 5000, max: 10000 },
     { label: "от 10к до 50к", min: 10000, max: 50000 },
     { label: "от 50к до 100к", min: 50000, max: 100000 },
     { label: "от 100к до 500к", min: 100000, max: 500000 },
