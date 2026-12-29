@@ -22,7 +22,6 @@ import {
 } from "@/entities/crm";
 import {
     AdminButton,
-    AdminEmptyState,
     AdminField,
     AdminIconButton,
     AdminInput,
@@ -417,23 +416,7 @@ export const AdminFunds = () => {
                         />
                     </div>
 
-                    {active.length === 0 && !showArchived ? (
-                        <AdminEmptyState
-                            title="Фондов пока нет"
-                            description="Создайте первый, например «Зарплатный фонд», и пополняйте его со счёта в течение месяца"
-                            action={
-                                canManage && (
-                                    <AdminButton
-                                        onClick={() =>
-                                            setDialog({ type: "fund" })
-                                        }
-                                    >
-                                        <Plus size={16} /> Создать фонд
-                                    </AdminButton>
-                                )
-                            }
-                        />
-                    ) : (
+                    {active.length === 0 && !showArchived ? null : (
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                             {shown.map((fund) => (
                                 <article
