@@ -1,3 +1,5 @@
+"use client";
+
 import { forwardRef, useRef, type ChangeEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn, groupRubles } from "@/shared/utils";
