@@ -32,13 +32,12 @@ type Filter = LeadStatus | "all";
 const COLUMNS = [
     { header: "Клиент" },
     { header: "Комментарий" },
-    { header: "Источник" },
     { header: "Менеджер" },
     { header: "Статус" },
     { header: "Когда", align: "right" as const },
 ];
 const GRID =
-    "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.8fr)_1fr_1fr_120px_120px] gap-4 items-center";
+    "grid grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_1fr_120px_120px] gap-4 items-center";
 
 export const AdminLeads = () => {
     const router = useRouter();
@@ -161,9 +160,6 @@ export const AdminLeads = () => {
                         </span>
                         <span className="line-clamp-2 text-muted">
                             {lead.comment || "—"}
-                        </span>
-                        <span className="truncate text-muted">
-                            {lead.sourceLabel ?? "Неизвестно"}
                         </span>
                         <span className="truncate text-muted">
                             {lead.manager?.name ?? "Не назначен"}
