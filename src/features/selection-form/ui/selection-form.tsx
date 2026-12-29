@@ -1,7 +1,6 @@
 'use client'
 
 import { AdminSegmentedControl, AdminButton, AdminPageTitle, AdminFormCard, AdminField, AdminInput, AdminTextarea, AdminChoiceChips, AdminColorPicker } from "@/shared/admin"
-import Image from "next/image"
 import { Building2, LayoutGrid, Plus, Sparkles, Target, Wallet } from "lucide-react"
 import { cn } from "@/shared/utils"
 import { useState, useMemo, useEffect } from "react"
@@ -28,9 +27,9 @@ import { getSelection } from "../api/get-selection"
 import { useQueryClient } from "@tanstack/react-query"
 
 const GENDER_OPTIONS = [
-    { value: Gender.MAN, label: 'Мужчины', hint: 'В основном мужская' },
-    { value: Gender.WOMAN, label: 'Женщины', hint: 'В основном женская' },
-    { value: Gender.MIXED, label: 'Смешанная', hint: 'Примерно поровну' }
+    { value: Gender.MAN, label: 'Мужская' },
+    { value: Gender.WOMAN, label: 'Женская' },
+    { value: Gender.MIXED, label: 'Смешанная' }
 ];
 
 export const SelectionForm = ({
@@ -285,37 +284,18 @@ export const SelectionForm = ({
                             />
                         </AdminField>
 
-                        <AdminField label="Кто целевая аудитория" as="div">
+                        <AdminField label="Аудитория в основном" as="div">
                             <Controller
                                 control={control}
                                 name="consumer.gender"
                                 render={({ field }) => (
-                                    <div role="radiogroup" aria-label="Пол аудитории" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                        {GENDER_OPTIONS.map((option) => {
-                                            const on = field.value === option.value;
-                                            return (
-                                                <button
-                                                    key={option.value}
-                                                    type="button"
-                                                    role="radio"
-                                                    aria-checked={on}
-                                                    onClick={() => field.onChange(option.value)}
-                                                    className={cn(
-                                                        "flex h-[72px] cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 text-left transition duration-200 active:scale-98",
-                                                        on ? "border-ink bg-card" : "border-transparent bg-surface-2 hover:bg-surface-3"
-                                                    )}
-                                                >
-                                                    <span className="h-12 w-12 flex-none overflow-hidden rounded-full bg-card">
-                                                        <Image src={`/peronal-selection/${option.value}.png`} alt="" width={48} height={64} className="h-16 w-12 object-cover object-top" />
-                                                    </span>
-                                                    <span>
-                                                        <span className="block text-[15px] font-semibold text-ink">{option.label}</span>
-                                                        <span className="block text-xs text-muted">{option.hint}</span>
-                                                    </span>
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
+                                    <AdminSegmentedControl
+                                        aria-label="Пол аудитории"
+                                        tone="muted"
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        options={GENDER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                                    />
                                 )}
                             />
                         </AdminField>

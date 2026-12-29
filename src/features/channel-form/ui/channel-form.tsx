@@ -6,6 +6,7 @@ import { useForm, Controller, useFieldArray, SubmitHandler } from "react-hook-fo
 import axios, { isAxiosError } from "axios"
 import { BarChart3, Plus, Radio, Trash2, Users, Wallet } from "lucide-react"
 import { AvatarPicker } from "./avatar-picker"
+import { cn } from "@/shared/utils"
 import { SocialPicker } from "./social-picker"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
@@ -344,99 +345,126 @@ export const ChannelForm = ({
                     </AdminFormCard>
 
                     <AdminFormCard title="Аудитория" description="Блок «Аудитория» на странице канала" icon={<Users size={19} />}>
-                        <div className="grid grid-cols-1 gap-6">
-                            <div className="rounded-2xl bg-surface-2/60 p-4">
-                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="text-[15px] font-semibold text-ink">Как реагируют подписчики</p>
-                                        <p className="text-xs text-muted">Лайки, комментарии и репосты вместе дают 100%</p>
-                                    </div>
-                                    <span className={statsTotal === 100 ? "rounded-full bg-positive-soft px-3 py-1 text-xs font-semibold text-positive" : "rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted"}>
-                                        Сумма {statsTotal}%
-                                    </span>
+                        <div className="grid grid-cols-1 divide-y divide-line">
+                            <AudienceStep n={1} title="Вовлечённость" hint="Сколько подписчиков реагируют и как именно">
+                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_minmax(0,1fr)]">
+                                    <AdminField label="Активная аудитория" hint="Доля тех, кто реагирует">
+                                        <Controller
+                                            control={control}
+                                            name="lectureHall.activePercentage"
+                                            rules={{ required: "Укажите значение", validate: (val) => Number(val) <= 100 || "Максимум 100%" }}
+                                            render={({ field }) => (
+                                                <AdminInput placeholder="0" value={field.value} icon={pct} onChange={(e) => handleNumberInput(e.target.value, field.onChange)} error={errors.lectureHall?.activePercentage?.message} />
+                                            )}
+                                        />
+                                    </AdminField>
+                                    <AdminField label="Как реагируют" as="div" hint="Лайки, комментарии и репосты вместе дают 100%">
+                                        <div className="grid grid-cols-3 gap-2">
+                                            {REACTIONS.map(({ name, label, color }) => (
+                                                <Controller
+                                                    key={name}
+                                                    control={control}
+                                                    name={name}
+                                                    rules={{ required: "Укажите значение", validate: validateStatsSum }}
+                                                    render={({ field }) => (
+                                                        <label className="flex h-[50px] items-center gap-2 rounded-2xl bg-surface-2 px-3.5 focus-within:ring-4 focus-within:ring-ink/8">
+                                                            <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: color }} />
+                                                            <span className="truncate text-sm text-muted">{label}</span>
+                                                            <input
+                                                                inputMode="numeric"
+                                                                placeholder="0"
+                                                                value={field.value}
+                                                                onChange={(e) => handleStatsChange(e.target.value, field.onChange)}
+                                                                className="ml-auto w-10 bg-transparent text-right text-[15px] font-semibold text-ink outline-none placeholder:text-subtle"
+                                                            />
+                                                            <span className="text-sm font-semibold text-muted">%</span>
+                                                        </label>
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                        <div className="mt-1 flex items-center gap-3">
+                                            <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                                                {REACTIONS.map(({ name, color }, i) => (
+                                                    <span key={name} className="h-full transition-all duration-300" style={{ width: `${Math.min(100, [Number(likes || 0), Number(comments || 0), Number(reposts || 0)][i])}%`, backgroundColor: color }} />
+                                                ))}
+                                            </div>
+                                            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", statsTotal === 100 ? "bg-positive-soft text-positive" : statsError ? "bg-danger-soft text-danger" : "bg-surface-2 text-muted")}>
+                                                {statsTotal}% из 100
+                                            </span>
+                                        </div>
+                                    </AdminField>
                                 </div>
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                    {([
-                                        ['lectureHall.statsData.likes', 'Лайкают'],
-                                        ['lectureHall.statsData.comments', 'Комментируют'],
-                                        ['lectureHall.statsData.reposts', 'Делают репосты'],
-                                    ] as const).map(([name, label]) => (
-                                        <AdminField key={name} label={label}>
+                            </AudienceStep>
+
+                            <AudienceStep n={2} title="Кто читает" hint="Интересы подписчиков и откуда они">
+                                <div className="grid grid-cols-1 gap-5">
+                                    <AdminField label="Интересы" as="div" hint="Напишите интерес и нажмите Enter">
+                                        <Controller
+                                            control={control}
+                                            name="lectureHall.interestsItems"
+                                            render={({ field }) => (
+                                                <AdminTagsInput
+                                                    placeholder="Например, путешествия"
+                                                    value={field.value.map((item) => item.value).filter(Boolean)}
+                                                    onChange={(tags) => field.onChange(tags.map((value) => ({ value })))}
+                                                />
+                                            )}
+                                        />
+                                    </AdminField>
+                                    <AdminField label="География" as="div">
+                                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                            {geoFields.map((field, index) => (
+                                                <div key={field.id} className="grid grid-cols-[minmax(0,1fr)_100px_auto] items-start gap-2">
+                                                    <Controller control={control} name={`lectureHall.geographyItems.${index}.name`} rules={{ required: "Укажите страну или город" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="Страна или город" value={inputField.value} onChange={inputField.onChange} error={fieldState.error?.message} />} />
+                                                    <Controller control={control} name={`lectureHall.geographyItems.${index}.percent`} rules={{ required: "Укажите %", validate: (val) => Number(val) <= 100 || "Макс 100%" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="0" value={inputField.value} icon={pct} onChange={(e) => handleNumberInput(e.target.value, inputField.onChange)} error={fieldState.error?.message} />} />
+                                                    <button type="button" aria-label="Убрать" disabled={geoFields.length === 1} onClick={() => removeGeo(index)} className="flex h-[50px] w-10 cursor-pointer items-center justify-center rounded-2xl text-muted transition hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted">
+                                                        <Trash2 size={17} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <button type="button" onClick={() => appendGeo({ name: '', percent: '' })} className="mt-1 inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold text-ink transition hover:bg-surface-3">
+                                            <Plus size={15} />
+                                            Добавить место
+                                        </button>
+                                    </AdminField>
+                                </div>
+                            </AudienceStep>
+
+                            <AudienceStep n={3} title="Как читают" hint="Выберите готовый ответ или напишите свой">
+                                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                                    {READING.map(({ name, label, presets }) => (
+                                        <AdminField key={name} label={label} as="div">
                                             <Controller
                                                 control={control}
                                                 name={name}
-                                                rules={{ required: "Укажите значение", validate: validateStatsSum }}
-                                                render={({ field }) => (
-                                                    <AdminInput placeholder="0" value={field.value} icon={pct} onChange={(e) => handleStatsChange(e.target.value, field.onChange)} className="bg-card" />
+                                                rules={{ required: "Выберите или напишите ответ" }}
+                                                render={({ field, fieldState }) => (
+                                                    <>
+                                                        <AdminInput {...field} placeholder="Свой вариант" error={fieldState.error?.message} />
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {presets.map((preset) => (
+                                                                <button
+                                                                    key={preset}
+                                                                    type="button"
+                                                                    onClick={() => field.onChange(preset)}
+                                                                    className={cn(
+                                                                        "h-8 cursor-pointer rounded-full px-3 text-[13px] font-medium transition",
+                                                                        field.value === preset ? "bg-ink text-on-ink" : "bg-surface-2 text-ink hover:bg-surface-3"
+                                                                    )}
+                                                                >
+                                                                    {preset}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </>
                                                 )}
                                             />
                                         </AdminField>
                                     ))}
                                 </div>
-                                {statsError && statsTotal !== 100 && <p className="mt-2 px-1 text-sm text-danger">{statsError}</p>}
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
-                                <AdminField label="Активная аудитория" hint="Доля подписчиков, которые реагируют">
-                                    <Controller
-                                        control={control}
-                                        name="lectureHall.activePercentage"
-                                        rules={{ required: "Укажите значение", validate: (val) => Number(val) <= 100 || "Максимум 100%" }}
-                                        render={({ field }) => (
-                                            <AdminInput placeholder="0" value={field.value} icon={pct} onChange={(e) => handleNumberInput(e.target.value, field.onChange)} error={errors.lectureHall?.activePercentage?.message} />
-                                        )}
-                                    />
-                                </AdminField>
-                                <AdminField label="Интересы аудитории" as="div" hint="Напишите интерес и нажмите Enter">
-                                    <Controller
-                                        control={control}
-                                        name="lectureHall.interestsItems"
-                                        render={({ field }) => (
-                                            <AdminTagsInput
-                                                placeholder="Например, путешествия"
-                                                value={field.value.map((item) => item.value).filter(Boolean)}
-                                                onChange={(tags) => field.onChange(tags.map((value) => ({ value })))}
-                                            />
-                                        )}
-                                    />
-                                </AdminField>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                {([
-                                    ['lectureHall.consumption', 'Формат потребления', 'Например, читают по дороге на работу'],
-                                    ['lectureHall.howRead', 'Как читают канал', 'Например, внимательно, до конца'],
-                                    ['lectureHall.reaction', 'Реакция на рекламу', 'Например, спокойно, переходят по ссылкам'],
-                                    ['lectureHall.frequency', 'Частота потребления', 'Например, каждый день'],
-                                ] as const).map(([name, label, placeholder]) => (
-                                    <AdminField key={name} label={label}>
-                                        <Controller
-                                            control={control}
-                                            name={name}
-                                            rules={{ required: "Поле не заполнено" }}
-                                            render={({ field, fieldState }) => <AdminInput {...field} placeholder={placeholder} error={fieldState.error?.message} />}
-                                        />
-                                    </AdminField>
-                                ))}
-                            </div>
-
-                            <AdminField label="География" as="div" hint="Откуда подписчики, в процентах">
-                                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                                    {geoFields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-start gap-2">
-                                            <Controller control={control} name={`lectureHall.geographyItems.${index}.name`} rules={{ required: "Укажите страну или город" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="Страна или город" value={inputField.value} onChange={inputField.onChange} error={fieldState.error?.message} />} />
-                                            <Controller control={control} name={`lectureHall.geographyItems.${index}.percent`} rules={{ required: "Укажите %", validate: (val) => Number(val) <= 100 || "Макс 100%" }} render={({ field: inputField, fieldState }) => <AdminInput placeholder="0" value={inputField.value} icon={pct} onChange={(e) => handleNumberInput(e.target.value, inputField.onChange)} error={fieldState.error?.message} />} />
-                                            <button type="button" aria-label="Убрать" disabled={geoFields.length === 1} onClick={() => removeGeo(index)} className="flex h-[50px] w-11 cursor-pointer items-center justify-center rounded-2xl text-muted transition hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted">
-                                                <Trash2 size={17} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                                <button type="button" onClick={() => appendGeo({ name: '', percent: '' })} className="mt-1 inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold text-ink transition hover:bg-surface-3">
-                                    <Plus size={15} />
-                                    Добавить место
-                                </button>
-                            </AdminField>
+                            </AudienceStep>
                         </div>
                     </AdminFormCard>
 
@@ -481,3 +509,30 @@ export const ChannelForm = ({
         </div>
     )
 }
+
+const REACTIONS = [
+    { name: 'lectureHall.statsData.likes', label: 'Лайки', color: '#0074DB' },
+    { name: 'lectureHall.statsData.comments', label: 'Комменты', color: '#22C55E' },
+    { name: 'lectureHall.statsData.reposts', label: 'Репосты', color: '#F59E0B' },
+] as const;
+
+const READING = [
+    { name: 'lectureHall.consumption', label: 'Формат потребления', presets: ['Утром по дороге', 'В течение дня', 'Вечером дома'] },
+    { name: 'lectureHall.howRead', label: 'Как читают канал', presets: ['Внимательно', 'Читают до конца', 'Пролистывают'] },
+    { name: 'lectureHall.reaction', label: 'Реакция на рекламу', presets: ['Положительная', 'Нейтральная', 'Переходят по ссылкам'] },
+    { name: 'lectureHall.frequency', label: 'Частота потребления', presets: ['Каждый день', 'Часто', 'Несколько раз в неделю'] },
+] as const;
+
+/** RU: Шаг внутри блока: номер, заголовок, подсказка. */
+const AudienceStep = ({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) => (
+    <section className="grid grid-cols-1 gap-4 py-5 first:pt-0 last:pb-0 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+        <div className="flex items-start gap-3">
+            <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-on-ink">{n}</span>
+            <div>
+                <p className="text-[15px] font-semibold text-ink">{title}</p>
+                <p className="mt-0.5 text-xs text-muted">{hint}</p>
+            </div>
+        </div>
+        <div className="min-w-0">{children}</div>
+    </section>
+);
