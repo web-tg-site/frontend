@@ -2,26 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Users } from "lucide-react";
 import { cn, groupNumber } from "@/shared/utils";
 import { useCollections } from "@/shared/store/use-collections";
 import { IChannel } from "../types/ichannel";
-
-/** RU: 79279 → «79 279 подписчиков». */
-const subscribersText = (raw: string | number) => {
-    const n = Number(String(raw).replace(/\D/g, "")) || 0;
-    const tail = n % 100;
-    const last = n % 10;
-    const word =
-        tail > 10 && tail < 20
-            ? "подписчиков"
-            : last === 1
-              ? "подписчик"
-              : last >= 2 && last <= 4
-                ? "подписчика"
-                : "подписчиков";
-    return `${groupNumber(n)} ${word}`;
-};
 
 /**
  * RU: Компактная строка канала для каталога сайта: аватарка, значок соцсети,
@@ -66,8 +50,13 @@ export const ChannelRow = ({
                         {name}
                     </span>
                 </span>
-                <span className="mt-1 block text-[13px] text-black/50">
-                    {subscribersText(subscribers)}
+                <span className="mt-1 flex items-center gap-1 text-[13px] text-black/50">
+                    <Users
+                        size={13}
+                        strokeWidth={2.2}
+                        aria-label="Подписчики"
+                    />
+                    {groupNumber(subscribers)}
                 </span>
             </span>
             <button
