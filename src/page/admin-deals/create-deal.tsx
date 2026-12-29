@@ -6,6 +6,7 @@ import { useLeads } from "@/entities/crm";
 import { getSelection } from "@/features/selection-form/api/get-selection";
 import { AdminLoading } from "@/shared/admin";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
+import { AdminDeals } from "./index";
 import {
     costInput,
     DEFAULT_PERCENT,
@@ -37,6 +38,22 @@ export const CreateDeal = () => {
     }
 
     const lead = leads.data?.find((item) => item.id === leadId);
+
+    // Обычная РК создаётся во всплывающем окне, размещения — потом внутри неё.
+    // Полная форма осталась только для подборки: каналы приходят из неё сразу
+    if (!selectionId) {
+        return (
+            <AdminDeals
+                start={{
+                    clientId: Number(params.get("client")) || null,
+                    clientHint: lead?.name ?? lead?.telegram ?? "",
+                    note: lead?.comment ?? "",
+                    managerId: lead?.managerId ?? profile.id,
+                    leadId: lead?.id,
+                }}
+            />
+        );
+    }
     const initial: DealDraft = {
         title: "",
         clientId: Number(params.get("client")) || null,

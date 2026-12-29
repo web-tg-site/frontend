@@ -49,8 +49,16 @@ export interface Placement {
     terms: string | null;
     payMethod: PayMethod;
     seller: Manager | null;
+    /** Посты по датам: в одном канале можно купить несколько */
+    posts: PlacementPost[];
     /** Сколько клиент уже заплатил за это размещение */
     received: number;
+}
+
+export interface PlacementPost {
+    id: number | null;
+    publishAt: string | null;
+    note: string | null;
 }
 
 export interface DealPayment {
@@ -116,6 +124,7 @@ export interface PlacementPayload {
     terms?: string;
     payMethod?: PayMethod;
     sellerId?: number | null;
+    posts?: { publishAt: string | null; note?: string }[];
 }
 
 export interface DealPayload {
@@ -129,7 +138,8 @@ export interface DealPayload {
     managerId?: number | null;
     leadId?: number;
     selectionId?: string;
-    placements: PlacementPayload[];
+    /** Нет — размещения не трогаем: их ведут по одному внутри РК */
+    placements?: PlacementPayload[];
 }
 
 export interface FinanceSummary {
@@ -166,6 +176,48 @@ export interface FinanceExpense {
     dealId: number | null;
     dealClient: string | null;
     note: string | null;
+    /** Из какого фонда; пусто — со счёта */
+    fundId: number | null;
+    fundName: string | null;
+    /** Кому заплатили */
+    payeeId: number | null;
+    payeeName: string | null;
+}
+
+/** Фонд: деньги, отложенные под цель */
+export interface Fund {
+    id: number;
+    name: string;
+    description: string | null;
+    archived: boolean;
+    /** Фонд из денег с карты и USDT: виден только тем, кому они открыты */
+    offbook: boolean;
+    /** Ключ иконки из FUND_ICONS */
+    icon: string | null;
+    deposited: number;
+    spent: number;
+    balance: number;
+}
+
+export interface FundsResponse {
+    canManage: boolean;
+    /** Можно завести фонд из денег с карты и USDT */
+    canOffbook: boolean;
+    /** Свободно на счёте: пришло минус выплаты, расходы со счёта и фонды */
+    freeCash: number;
+    funds: Fund[];
+}
+
+export interface FundHistoryItem {
+    key: string;
+    moveId?: number;
+    expenseId?: number;
+    kind: "deposit" | "withdraw" | "expense";
+    title: string;
+    subtitle?: string;
+    amount: number;
+    day: string;
+    note: string | null;
 }
 
 export interface FinanceOverview {
@@ -178,6 +230,16 @@ export interface FinanceOverview {
     ratesMissing: boolean;
     pending: { fromClients: number; clientsCount: number; toChannels: number };
     expenses: FinanceExpense[];
+    freeCash: number;
+    funds: {
+        id: number;
+        name: string;
+        icon: string | null;
+        offbook: boolean;
+        balance: number;
+        added: number;
+        spent: number;
+    }[];
     payments: {
         id: number;
         dealId: number;

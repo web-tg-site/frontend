@@ -189,12 +189,8 @@ export const ClientPage = ({ id }: { id: number }) => {
                 <AdminMetricCard
                     emphasis
                     label="Маржа"
-                    value={format.rub(stats.margin)}
-                    hint={
-                        stats.marginPercent === null
-                            ? "Если клиент заплатит полностью"
-                            : `${format.percent(stats.marginPercent)} от суммы РК`
-                    }
+                    value={format.percent(stats.marginPercent)}
+                    hint={`${format.rub(stats.margin)}, если клиент заплатит полностью`}
                 />
             </div>
 
@@ -344,8 +340,16 @@ export const ClientPage = ({ id }: { id: number }) => {
                                             ? `Долг ${format.rub(deal.clientDebt)}`
                                             : `Получено ${format.rub(deal.received)}`}
                                     </span>
-                                    <span className="text-right font-medium text-ink">
-                                        {format.rub(deal.margin)}
+                                    <span className="text-right">
+                                        <b className="block font-semibold text-ink">
+                                            {format.share(
+                                                deal.margin,
+                                                deal.total,
+                                            )}
+                                        </b>
+                                        <small className="text-xs text-muted">
+                                            {format.rub(deal.margin)}
+                                        </small>
                                     </span>
                                 </Link>
                             </li>

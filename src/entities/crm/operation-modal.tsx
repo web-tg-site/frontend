@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import {
     AdminField,
@@ -20,7 +21,7 @@ import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { crmApi, useClient, useCrmAction } from "./api";
 import { ClientPicker } from "./client-picker";
 import { payMethodsFor } from "./config";
-import { ExpenseModal } from "./expense-modal";
+import { useExpenseForm } from "./expense-modal";
 import * as format from "./format";
 import { PayMethodPicker } from "./pay-method-picker";
 import type { PayMethod } from "./types";
@@ -88,13 +89,7 @@ const KindSwitch = ({
     </div>
 );
 
-const IncomeModal = ({
-    switcher,
-    onClose,
-}: {
-    switcher: ReactNode;
-    onClose: () => void;
-}) => {
+const useIncomeForm = (onDone: () => void) => {
     const { data: profile } = useAdminProfile();
     const methods = payMethodsFor(profile?.access, profile?.type === "founder");
     const [clientId, setClientId] = useState<number | null>(null);
@@ -114,7 +109,7 @@ const IncomeModal = ({
     const save = useCrmAction(crmApi.addPayment, {
         success: "Поступление записано",
         silentError: true,
-        onDone: onClose,
+        onDone,
     });
 
     const kopecks = parseRubles(amount);
@@ -143,17 +138,8 @@ const IncomeModal = ({
         });
     };
 
-    return (
-        <AdminModal
-            isOpen
-            title="Новая операция"
-            error={getErrorMessage(save.error)}
-            loading={save.isPending}
-            confirmText="Записать поступление"
-            onConfirm={submit}
-            onClose={onClose}
-        >
-            {switcher}
+    const body = (
+        <>
             <AdminField label="Клиент" as="div">
                 <ClientPicker
                     value={{ clientId, name: "" }}
@@ -183,10 +169,23 @@ const IncomeModal = ({
                     }
                     disabled={!clientId}
                     isLoading={clientId !== null && client.isLoading}
+                    isSearchable
                     value={dealId}
                     options={campaigns.map((item) => ({
                         value: item.id,
-                        label: `${item.name} · №${item.id} · ${format.rub(item.total)}`,
+                        label: item.name,
+                        description: [
+                            `№${item.id}`,
+                            ...(item.total ? [format.rub(item.total)] : []),
+                            item.clientDebt > 0
+                                ? `должен ${format.rub(item.clientDebt)}`
+                                : item.total
+                                  ? "оплачена"
+                                  : "сумма не указана",
+                        ].join(" · "),
+                        keywords: `${item.id} ${item.client} ${item.placements
+                            .map((placement) => placement.channelName)
+                            .join(" ")}`.toLowerCase(),
                     }))}
                     onChange={(value) =>
                         pickDeal(value === null ? null : Number(value))
@@ -232,8 +231,15 @@ const IncomeModal = ({
                     onChange={(event) => setNote(event.target.value)}
                 />
             </AdminField>
-        </AdminModal>
+        </>
     );
+
+    return {
+        body,
+        submit,
+        pending: save.isPending,
+        error: getErrorMessage(save.error),
+    };
 };
 
 /** Кнопка «Операция» в финансах: поступление от клиента по РК или расход */
@@ -245,15 +251,36 @@ export const OperationModal = ({
     onClose: () => void;
 }) => {
     const [kind, setKind] = useState<Kind>("income");
-    const switcher = <KindSwitch value={kind} onChange={setKind} />;
+    const income = useIncomeForm(onClose);
+    const expense = useExpenseForm({ categories, onDone: onClose });
+    const form = kind === "income" ? income : expense;
 
-    return kind === "income" ? (
-        <IncomeModal switcher={switcher} onClose={onClose} />
-    ) : (
-        <ExpenseModal
-            categories={categories}
-            switcher={switcher}
+    return (
+        <AdminModal
+            isOpen
+            title="Новая операция"
+            error={form.error}
+            loading={form.pending}
+            confirmText={
+                kind === "income" ? "Записать поступление" : "Записать расход"
+            }
+            onConfirm={form.submit}
             onClose={onClose}
-        />
+        >
+            <KindSwitch value={kind} onChange={setKind} />
+            {/* Меняется только содержимое окна, само окно остаётся */}
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                    key={kind}
+                    initial={{ opacity: 0, x: kind === "income" ? -16 : 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: kind === "income" ? 16 : -16 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="flex flex-col gap-3"
+                >
+                    {form.body}
+                </motion.div>
+            </AnimatePresence>
+        </AdminModal>
     );
 };

@@ -1,12 +1,7 @@
-import type { Metadata } from 'next'
-import { EditDeal } from '@/page/admin-deals/edit-deal'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-    title: 'Изменить сделку'
-}
-
+/** РК правится во всплывающем окне на её странице, размещения — по одному */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
-
-    return <EditDeal id={Number(id)} />
+    redirect(`/admin/deals/${Number(id)}`)
 }

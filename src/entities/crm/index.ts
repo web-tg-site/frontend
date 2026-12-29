@@ -7,3 +7,4 @@ export * from "./money-modal";
 export * from "./client-picker";
 export * from "./pay-method-picker";
 export * from "./operation-modal";
+export * from "./fund-icon";

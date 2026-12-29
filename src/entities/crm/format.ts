@@ -23,3 +23,7 @@ const dayTime = new Intl.DateTimeFormat("ru-RU", {
 
 /** Момент времени по Москве: «26 дек., 17:55» */
 export const moment = (iso: string) => dayTime.format(new Date(iso));
+
+/** Маржа в процентах от суммы: 30 000 из 300 000 → «10 %» */
+export const share = (part: number, whole: number) =>
+    whole ? percent(Math.round((part / whole) * 1000) / 10) : "—";

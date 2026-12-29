@@ -1,6 +1,6 @@
-import { forwardRef } from "react";
+import { forwardRef, useRef, type ChangeEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/shared/utils";
+import { cn, groupRubles } from "@/shared/utils";
 import { AdminInputProps } from "../../types/admin-input.props";
 
 /**
@@ -14,12 +14,49 @@ export const AdminInput = forwardRef<HTMLInputElement, AdminInputProps>(
         { className, error, icon, onIconClick, variant = "standard", ...props },
         ref,
     ) => {
+        const inner = useRef<HTMLInputElement | null>(null);
+        // Суммы: пробелы по тысячам прямо при вводе, курсор остаётся на месте
+        const money = props.inputMode === "decimal";
+        const setRef = (node: HTMLInputElement | null) => {
+            inner.current = node;
+            if (typeof ref === "function") ref(node);
+            else if (ref) ref.current = node;
+        };
+        const moneyProps = money
+            ? {
+                  value:
+                      props.value === undefined || props.value === null
+                          ? props.value
+                          : groupRubles(String(props.value)),
+                  onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                      const input = event.target;
+                      const caret = input.selectionStart ?? input.value.length;
+                      // Сколько цифр и запятых стоит до курсора
+                      const before = input.value
+                          .slice(0, caret)
+                          .replace(/[^\d,.]/g, "").length;
+                      const formatted = groupRubles(input.value);
+                      input.value = formatted;
+                      let position = 0;
+                      for (
+                          let seen = 0;
+                          position < formatted.length;
+                          position++
+                      ) {
+                          if (seen === before) break;
+                          if (/[\d,]/.test(formatted[position])) seen++;
+                      }
+                      input.setSelectionRange(position, position);
+                      props.onChange?.(event);
+                  },
+              }
+            : {};
         // 👈 variant по умолчанию 'standard'
         return (
             <div className="w-full flex flex-col">
                 <div className="relative w-full">
                     <input
-                        ref={ref}
+                        ref={setRef}
                         className={cn(
                             // ==========================================
                             // 1. БАЗОВЫЕ СТИЛИ (Общие для всех)
@@ -71,6 +108,7 @@ export const AdminInput = forwardRef<HTMLInputElement, AdminInputProps>(
                             className,
                         )}
                         {...props}
+                        {...moneyProps}
                     />
 
                     {icon && (

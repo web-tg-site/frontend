@@ -689,8 +689,11 @@ export const DealForm = ({
                                 margin < 0 ? "text-danger" : "text-accent",
                             )}
                         >
-                            {format.rub(margin)}
-                        </b>
+                            {format.share(margin, total)}
+                        </b>{" "}
+                        <span className="tabular-nums">
+                            ({format.rub(margin)})
+                        </span>
                     </span>
                     <AdminButton
                         className="ml-auto"
