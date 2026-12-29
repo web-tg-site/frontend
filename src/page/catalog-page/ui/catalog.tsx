@@ -10,8 +10,8 @@ import { FreeMode, Mousewheel } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/free-mode';
 
-import { Headline, LinkButton, Switch, Text } from "@/shared/ui"
-import { ChannelCard } from "@/entities/channel"
+import { Headline, LinkButton, Text } from "@/shared/ui"
+import { ChannelRow } from "@/entities/channel"
 import { SUBSCRIBER_RANGES } from "../config/filter-options"
 import { BATCH_SIZE, SKELETON_COUNT } from "../config/catalog-config"
 import { FilterButton } from "./filter-button"
@@ -31,7 +31,6 @@ export const Catalog = () => {
     const [filterRangeIndex, setFilterRangeIndex] = useState<number>(0);
     const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
 
-    const [minCard, setMinCard] = useState<boolean>(false);
     
     const [selectedSocial, setSelectedSocial] = useState<string>('all');
     
@@ -91,20 +90,9 @@ export const Catalog = () => {
     const renderGridContent = () => {
         if (isCatalogLoading) {
             return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5 mb-15">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 mb-15">
                     {Array.from({ length: SKELETON_COUNT }).map((_, idx) => (
-                        <ChannelCard 
-                            key={`skeleton-${idx}`} 
-                            loading={true}
-                            id={0}
-                            name=""
-                            image=""
-                            subscribers=""
-                            slug=""
-                            price={0}
-                            socialType="telegram"
-                            category={{ id: 0, name: "", icon: "" } as any}
-                        />
+                        <div key={`skeleton-${idx}`} className="h-[66px] rounded-[18px] bg-white/10 animate-pulse" />
                     ))}
                 </div>
             );
@@ -129,9 +117,9 @@ export const Catalog = () => {
         }
 
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5 mb-15">
-                {currentChannels.map((channel: any, idx: number) => (
-                    <ChannelCard key={channel.id || idx} {...channel} minCard={minCard} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 mb-15">
+                {currentChannels.map((channel) => (
+                    <ChannelRow key={channel.id} {...channel} />
                 ))}
             </div>
         );
@@ -202,12 +190,6 @@ export const Catalog = () => {
                         )}
 
                         <div className="relative shrink-0 flex items-center gap-4">
-                            <Switch 
-                                checked={minCard}
-                                onClick={setMinCard}
-                                placeholder="Сокращенный формат"
-                                className="lg:inline-flex hidden"
-                            />
                             <FilterButton 
                                 disabled={isCatalogLoading}
                                 isActive={isFilterOpen || filterCategories.length > 0 || filterRangeIndex !== 0}
@@ -248,14 +230,6 @@ export const Catalog = () => {
                     </div>
                 )}
 
-                <div className="mt-5.5 lg:hidden flex justify-end">
-                    <Switch
-                        checked={minCard}
-                        onClick={setMinCard}
-                        placeholder="Сокращенный формат"
-                        className="inline-flex"
-                    />
-                </div>
             </div>
 
             {renderGridContent()}

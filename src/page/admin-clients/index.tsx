@@ -235,12 +235,7 @@ export const AdminClients = () => {
                                     />
                                 </b>
                                 <small className="block truncate text-xs text-muted">
-                                    {[
-                                        client.legalName,
-                                        client.taxId && `ИНН ${client.taxId}`,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(" · ") ||
+                                    {client.legalName ||
                                         client.activity ||
                                         "Юрлицо не указано"}
                                 </small>
@@ -253,9 +248,19 @@ export const AdminClients = () => {
                                         {client.primaryContact.name}
                                     </span>
                                     {client.primaryContact.telegram ? (
-                                        <span className="flex items-center gap-1 truncate text-xs text-accent">
-                                            <Send size={11} />
-                                            {client.primaryContact.telegram}
+                                        <span className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-2.5 pl-1 text-xs font-medium text-muted">
+                                            <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#2AABEE] text-white">
+                                                <Send
+                                                    size={9}
+                                                    className="-ml-px"
+                                                />
+                                            </span>
+                                            <span className="truncate">
+                                                {client.primaryContact.telegram.replace(
+                                                    /^@/,
+                                                    "",
+                                                )}
+                                            </span>
                                         </span>
                                     ) : (
                                         client.primaryContact.phone && (

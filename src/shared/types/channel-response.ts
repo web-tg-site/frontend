@@ -29,6 +29,7 @@ export interface ChannelResponse {
         howRead: string;
         reaction: string;
         frequency: string;
+        consumption: string;
     };
     priceAdd: {
         advertisement: string;

@@ -50,7 +50,7 @@ export const AdminMetricCard = ({
         {emphasis && (
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-[40%] -right-[20%] h-[120%] w-[70%] rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.28),transparent_65%)]"
+                className="pointer-events-none absolute -top-28 -right-20 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.26),transparent)]"
             />
         )}
         <div className="relative flex items-start justify-between gap-2">
