@@ -198,7 +198,7 @@ export const crmApi = {
     updateLead: ({
         id,
         ...data
-    }: { id: number } & Partial<Pick<Lead, "status" | "managerId" | "note">>) =>
+    }: { id: number } & Partial<Pick<Lead, "status" | "managerId" | "note" | "clientId">>) =>
         send("put", `/leads/${id}`, data),
 
     saveDeal: ({ id, ...data }: DealPayload & { id?: number }) =>

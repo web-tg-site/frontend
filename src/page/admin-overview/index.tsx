@@ -245,8 +245,6 @@ const Dashboard = ({ data }: { data: Overview }) => {
                                     </b>
                                     <small className="text-xs text-muted">
                                         {format.moment(lead.createdAt)}
-                                        {lead.sourceLabel &&
-                                            ` · ${lead.sourceLabel}`}
                                     </small>
                                 </span>
                                 <AdminBadge
@@ -271,8 +269,8 @@ const Dashboard = ({ data }: { data: Overview }) => {
                     >
                         {data.latestDeals.length === 0 && (
                             <p className="text-[13px] text-muted">
-                                Открытых РК нет. РК можно создать из
-                                заявки, подборки или вручную.
+                                Открытых РК нет. РК можно создать из заявки,
+                                подборки или вручную.
                             </p>
                         )}
                         {data.latestDeals.map((deal) => (

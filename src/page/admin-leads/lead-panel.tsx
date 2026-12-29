@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { ArrowRight, Building2, UserPlus } from "lucide-react";
+import { ClientDialog } from "@/page/admin-clients/client-dialog";
 import { useState } from "react";
 import {
     crmApi,
@@ -65,11 +66,13 @@ export const LeadPanel = ({
     lead: Lead;
     onClose: () => void;
 }) => {
-    const router = useRouter();
     const { data: managers = [], isLoading } = useManagers();
     const [status, setStatus] = useState<LeadStatus>(lead.status);
     const [managerId, setManagerId] = useState(lead.managerId);
     const [note, setNote] = useState(lead.note ?? "");
+
+    const [clientOpen, setClientOpen] = useState(false);
+    const link = useCrmAction(crmApi.updateLead);
 
     const save = useCrmAction(crmApi.updateLead, {
         success: "Заявка сохранена",
@@ -81,12 +84,13 @@ export const LeadPanel = ({
             isOpen
             title={lead.name || "Заявка без имени"}
             loading={save.isPending}
-            onConfirm={() => save.mutate({ id: lead.id, status, managerId, note })}
+            onConfirm={() =>
+                save.mutate({ id: lead.id, status, managerId, note })
+            }
             onClose={onClose}
         >
             <p className="text-[13px] text-muted">
-                {format.moment(lead.createdAt)} по Москве, источник:{" "}
-                {lead.sourceLabel ?? "неизвестен"}
+                {format.moment(lead.createdAt)} по Москве
             </p>
             {!lead.mailSent && (
                 <p className="rounded-xl bg-warning-soft px-4 py-3 text-[13px] text-warning">
@@ -117,7 +121,9 @@ export const LeadPanel = ({
                 <AdminSelect
                     value={status}
                     options={STATUS_OPTIONS}
-                    onChange={(value) => value && setStatus(value as LeadStatus)}
+                    onChange={(value) =>
+                        value && setStatus(value as LeadStatus)
+                    }
                 />
             </AdminField>
             <AdminField label="Менеджер" as="div">
@@ -144,22 +150,63 @@ export const LeadPanel = ({
                 />
             </AdminField>
 
-            {lead.deal ? (
+            {lead.client ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 py-3">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-card text-ink">
+                            <Building2 size={17} />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-xs text-muted">
+                                Клиент
+                            </span>
+                            <b className="block truncate text-[15px] font-medium">
+                                {lead.client.name}
+                            </b>
+                        </span>
+                    </span>
+                    <Link
+                        href={`/admin/clients/${lead.client.id}`}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-on-ink transition hover:opacity-85"
+                    >
+                        Открыть клиента
+                        <ArrowRight size={15} />
+                    </Link>
+                </div>
+            ) : (
+                <AdminButton
+                    variant="secondary"
+                    onClick={() => setClientOpen(true)}
+                >
+                    <UserPlus size={16} />
+                    Создать клиента из заявки
+                </AdminButton>
+            )}
+            {lead.deal && (
                 <Link
                     href={`/admin/deals/${lead.deal.id}`}
                     className="text-[13px] font-medium text-accent hover:underline"
                 >
                     Открыть РК №{lead.deal.id}
                 </Link>
-            ) : (
-                <AdminButton
-                    variant="secondary"
-                    onClick={() =>
-                        router.push(`/admin/deals/create?lead=${lead.id}`)
+            )}
+
+            {clientOpen && (
+                <ClientDialog
+                    defaultName={lead.name ?? ""}
+                    defaultContact={{
+                        name: lead.name || "Контакт из заявки",
+                        phone: lead.phone,
+                        telegram: lead.telegram,
+                    }}
+                    defaultNotes={
+                        lead.comment ? `Из заявки: ${lead.comment}` : ""
                     }
-                >
-                    Создать РК из заявки
-                </AdminButton>
+                    onClose={() => setClientOpen(false)}
+                    onSaved={(client) =>
+                        link.mutate({ id: lead.id, clientId: client.id })
+                    }
+                />
             )}
         </AdminModal>
     );

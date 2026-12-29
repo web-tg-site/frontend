@@ -16,6 +16,7 @@ import { SUBSCRIBER_RANGES } from "../config/filter-options"
 import { BATCH_SIZE, SKELETON_COUNT } from "../config/catalog-config"
 import { FilterButton } from "./filter-button"
 import { FilterModal } from "./filter-modal"
+import { SortButton, type SortOrder } from "./sort-button"
 import { SOCIALS } from "../config/socials";
 import { SocialTypeButton } from "./social-type-button";
 import { getNoun, parseSubscribers } from "../utils";
@@ -33,13 +34,14 @@ export const Catalog = () => {
 
     
     const [selectedSocial, setSelectedSocial] = useState<string>('all');
+    const [sortOrder, setSortOrder] = useState<SortOrder>('default');
     
     const [isMoreLoading, setIsMoreLoading] = useState(false);
 
     const filteredChannels = useMemo(() => {
         if (isCatalogLoading) return [];
 
-        return channels.filter(channel => {
+        const list = channels.filter(channel => {
             const catName = typeof channel.category === 'string' 
                 ? channel.category 
                 : channel.category?.name;
@@ -56,7 +58,13 @@ export const Catalog = () => {
             
             return categoryMatch && subsMatch && socialMatch;
         });
-    }, [channels, filterCategories, filterRangeIndex, isCatalogLoading, selectedSocial]);
+
+        if (sortOrder === 'default') return list;
+        const dir = sortOrder === 'desc' ? -1 : 1;
+        return [...list].sort((a, b) =>
+            dir * (parseSubscribers(a.subscribers) - parseSubscribers(b.subscribers))
+        );
+    }, [channels, filterCategories, filterRangeIndex, isCatalogLoading, selectedSocial, sortOrder]);
 
     const currentChannels = filteredChannels.slice(0, visibleCount);
     const hasMore = visibleCount < filteredChannels.length;
@@ -189,7 +197,15 @@ export const Catalog = () => {
                             </div>
                         )}
 
-                        <div className="relative shrink-0 flex items-center gap-4">
+                        <div className="relative shrink-0 flex items-center lg:gap-3 gap-2">
+                            <SortButton
+                                value={sortOrder}
+                                disabled={isCatalogLoading}
+                                onChange={(v) => {
+                                    setSortOrder(v);
+                                    setVisibleCount(BATCH_SIZE);
+                                }}
+                            />
                             <FilterButton 
                                 disabled={isCatalogLoading}
                                 isActive={isFilterOpen || filterCategories.length > 0 || filterRangeIndex !== 0}

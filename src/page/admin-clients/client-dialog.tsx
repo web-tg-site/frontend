@@ -46,12 +46,17 @@ const emptyContact = (isPrimary = false): ContactDraft => ({
 export const ClientDialog = ({
     client,
     defaultName = "",
+    defaultContact,
+    defaultNotes = "",
     onClose,
     onSaved,
 }: {
     client?: ClientDetail;
     /** Имя для нового клиента, например из заявки */
     defaultName?: string;
+    /** Контакт для нового клиента, например человек из заявки */
+    defaultContact?: { name: string; phone: string; telegram: string };
+    defaultNotes?: string;
     onClose: () => void;
     onSaved?: (client: ClientDetail) => void;
 }) => {
@@ -61,7 +66,7 @@ export const ClientDialog = ({
     const [taxId, setTaxId] = useState(client?.taxId ?? "");
     const [activity, setActivity] = useState(client?.activity ?? "");
     const [website, setWebsite] = useState(client?.website ?? "");
-    const [notes, setNotes] = useState(client?.notes ?? "");
+    const [notes, setNotes] = useState(client?.notes ?? defaultNotes);
     const [managerId, setManagerId] = useState<number | null>(
         client ? client.managerId : null,
     );
@@ -77,7 +82,9 @@ export const ClientDialog = ({
                   telegram: item.telegram ?? "",
                   isPrimary: item.isPrimary,
               }))
-            : [],
+            : defaultContact
+              ? [{ ...emptyContact(true), ...defaultContact }]
+              : [],
     );
     const [formError, setFormError] = useState<string | null>(null);
 

@@ -20,6 +20,8 @@ export interface Lead {
     managerId: number | null;
     manager: Manager | null;
     deal: { id: number } | null;
+    clientId: number | null;
+    client: { id: number; name: string } | null;
     sourceLabel: string | null;
     mailSent: boolean;
     createdAt: string;
