@@ -1,13 +1,13 @@
 'use client'
 
-import { AdminPageTitle, AdminBackButton, AdminInput, AdminSelect } from "@/shared/admin"
+import { AdminPageTitle, AdminBackButton, AdminButton, AdminInput, AdminSelect } from "@/shared/admin"
 import { useState } from "react"
 import { Search } from "lucide-react"
 
 // UI
 
 // Entities & Types
-import { ChannelCard } from "@/entities/channel"
+import { ChannelRow, rubles } from "./channel-row"
 import { AddChannelPageProps } from "../types/add-channel-page.props"
 
 // Configs & Hooks
@@ -79,78 +79,79 @@ export const AddChannelPage = ({
         onAdd(id);
     };
 
-    return (
-        <div>
-            <AdminPageTitle title="Выбор каналов" />
+    const picked = channels.filter((c) => selectedChannels.includes(c.id));
+    const pickedTotal = picked.reduce((sum, c) => sum + c.price, 0);
 
-            <AdminBackButton onClick={() => onBack()} className="mb-6.5"><></></AdminBackButton>
+    return (
+        <div className="pb-24">
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+                <AdminBackButton onClick={() => onBack()}><></></AdminBackButton>
+                <AdminPageTitle title="Выбор каналов" className="mb-0" />
+                <span className="text-sm text-muted">
+                    Найдено {filteredChannels.length}
+                </span>
+            </div>
 
             {/* --- ФИЛЬТРЫ --- */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 mb-7.5">
-                {/* Поиск (2 колонки) */}
-                <div className="md:col-span-2">
-                    <AdminInput 
-                        placeholder="Поиск" 
-                        icon={<Search size={16} className="text-ink"/>}
-                        variant="alternative"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-
-                {/* Категория (1 колонка) */}
-                <div className="col-span-1">
-                    <AdminSelect 
-                        variant="alternative"
-                        placeholder="Выбрать категорию"
-                        options={categories}
-                        value={selectedCategory}
-                        onChange={(val) => setSelectedCategory(val)}
-                        isLoading={categoryLoading}
-                        isSearchable={true}
-                    />
-                </div>
-                
-                {/* Подписчики (1 колонка) */}
-                <div className="col-span-1">
-                    <AdminSelect 
-                        variant="alternative"
-                        placeholder="Выбрать кол-во подписчиков"
-                        options={SUBSCRIBERS}
-                        value={selectedSubscribers}
-                        onChange={(val) => setSelectedSubscribers(val)}
-                    />
-                </div>
+            <div className="mb-5 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <AdminInput
+                    placeholder="Поиск по названию"
+                    icon={<Search size={16} className="text-ink"/>}
+                    variant="alternative"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                <AdminSelect
+                    variant="alternative"
+                    placeholder="Тематика"
+                    options={categories}
+                    value={selectedCategory}
+                    onChange={(val) => setSelectedCategory(val)}
+                    isLoading={categoryLoading}
+                    isSearchable={true}
+                />
+                <AdminSelect
+                    variant="alternative"
+                    placeholder="Подписчики"
+                    options={SUBSCRIBERS}
+                    value={selectedSubscribers}
+                    onChange={(val) => setSelectedSubscribers(val)}
+                />
             </div>
 
             {/* --- СЕТКА КАНАЛОВ --- */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {channelLoading ? (
-                    Array.from({ length: 6 }).map((_, idx) => (
-                        <ChannelCard 
-                            key={idx}
-                            {...({} as any)}
-                            loading
-                            type="admin"
+                    Array.from({ length: 16 }).map((_, idx) => (
+                        <div key={idx} className="h-16 animate-pulse rounded-2xl bg-card" />
+                    ))
+                ) : filteredChannels.length > 0 ? (
+                    filteredChannels.map((c) => (
+                        <ChannelRow
+                            key={c.id}
+                            channel={c}
+                            selected={selectedChannels.includes(c.id)}
+                            onClick={handleToggle}
                         />
                     ))
                 ) : (
-                    filteredChannels.length > 0 ? (
-                        filteredChannels.map((c) => (
-                            <ChannelCard
-                                key={c.id} 
-                                {...c}
-                                type="admin"
-                                isSelected={selectedChannels.includes(c.id)}
-                                onAdminClick={(id) => handleToggle(id as number)}
-                            />
-                        ))
-                    ) : (
-                        <div className="md:col-span-3 text-center text-muted py-10">
-                            Каналы не найдены
-                        </div>
-                    )
+                    <div className="col-span-full py-10 text-center text-muted">
+                        Каналы не найдены
+                    </div>
                 )}
+            </div>
+
+            {/* --- ИТОГ ВЫБОРА --- */}
+            <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+                <div className="pointer-events-auto flex items-center gap-4 rounded-full bg-ink py-2 pr-2 pl-6 text-on-ink shadow-card">
+                    <span className="text-sm">
+                        Выбрано <b className="font-semibold">{picked.length}</b>
+                        {picked.length > 0 && <> · {rubles(pickedTotal)}</>}
+                    </span>
+                    <AdminButton type="button" variant="secondary" className="rounded-full" onClick={() => onBack()}>
+                        Готово
+                    </AdminButton>
+                </div>
             </div>
         </div>
     )

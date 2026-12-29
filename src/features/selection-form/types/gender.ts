@@ -1,4 +1,5 @@
 export enum Gender {
     MAN = 'man',
-    WOMAN = 'woman'
+    WOMAN = 'woman',
+    MIXED = 'mixed'
 }

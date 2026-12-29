@@ -1,6 +1,9 @@
 'use client'
 
-import { AdminSegmentedControl, AdminButton, AdminPageTitle, AdminFormCard, AdminFormGroup, AdminInput, AdminSelect, AdminTextarea, AdminToggleGroup, AdminCheckbox, AdminInlineButton, AdminColorPicker } from "@/shared/admin"
+import { AdminSegmentedControl, AdminButton, AdminPageTitle, AdminFormCard, AdminField, AdminInput, AdminTextarea, AdminChoiceChips, AdminColorPicker } from "@/shared/admin"
+import Image from "next/image"
+import { Building2, LayoutGrid, Plus, Sparkles, Target, Wallet } from "lucide-react"
+import { cn } from "@/shared/utils"
 import { useState, useMemo, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm, Controller, SubmitHandler } from "react-hook-form"
@@ -9,14 +12,13 @@ import { isAxiosError } from "axios"
 // UI
 
 // Utils & Configs
-import { formatPrice } from "@/shared/utils"
 import { STATUS_OPTIONS } from "@/page/admin-personal-selection/config/status-options"
 import { CONTENT_OPTIONS } from "../config/content_options"
 
 // Components & Hooks
 import { AddChannelPage } from "./add-channel-page"
 import { useGetChannelForSelection } from "../api/use-get-channels-for-selection"
-import { ChannelCard } from "@/entities/channel"
+import { ChannelRow, rubles } from "./channel-row"
 import { Gender } from "../types/gender"
 import { SelectionFormData } from "../types/selection-form-data"
 
@@ -26,8 +28,9 @@ import { getSelection } from "../api/get-selection"
 import { useQueryClient } from "@tanstack/react-query"
 
 const GENDER_OPTIONS = [
-    { value: 'woman', label: 'Ж' },
-    { value: 'man', label: 'М' }
+    { value: Gender.MAN, label: 'Мужчины', hint: 'В основном мужская' },
+    { value: Gender.WOMAN, label: 'Женщины', hint: 'В основном женская' },
+    { value: Gender.MIXED, label: 'Смешанная', hint: 'Примерно поровну' }
 ];
 
 export const SelectionForm = ({
@@ -49,7 +52,8 @@ export const SelectionForm = ({
     const { 
         control, 
         handleSubmit, 
-        setValue, 
+        setValue,
+        getValues, 
         watch, 
         reset, 
         setError, 
@@ -84,8 +88,8 @@ export const SelectionForm = ({
                     const data = await getSelection(id);
 
                     // Определяем массив форматов.
-                    // @ts-ignore — игнорируем ошибку типов, если в интерфейсе указано неверно
-                    const rawFormats = data.formats || data.format || [];
+                    const loose = data as unknown as { formats?: string[]; format?: string[] };
+                    const rawFormats = loose.formats || loose.format || [];
                     
                     // Защита от пробелов (например "Текст " !== "Текст")
                     const cleanFormats = Array.isArray(rawFormats) 
@@ -129,7 +133,7 @@ export const SelectionForm = ({
     useEffect(() => {
         if (!isFetching) {
             const displayTotal = selectedCalculate === 'auto' 
-                ? `${formatPrice(autoTotal)} ₽` 
+                ? rubles(autoTotal) 
                 : manualTotal;
             
             setValue("total", displayTotal);
@@ -184,11 +188,13 @@ export const SelectionForm = ({
                 channels={channels || []}
                 channelLoading={channelsLoading}
                 selectedChannels={selectedChannelIds || []}
-                onAdd={(id) => setValue("channelIds", [...(selectedChannelIds || []), id])}
-                onRemove={(id) => setValue("channelIds", selectedChannelIds.filter(item => item !== id))}
+                onAdd={(id) => setValue("channelIds", [...(getValues("channelIds") || []), id])}
+                onRemove={(id) => setValue("channelIds", (getValues("channelIds") || []).filter(item => item !== id))}
             />
         )
     }
+
+    const pickedChannels = (channels || []).filter((c) => selectedChannelIds?.includes(c.id));
 
     return (
         <div>
@@ -224,204 +230,170 @@ export const SelectionForm = ({
                 </div>
             </div>
 
-            <form className="grid grid-cols-1 gap-7">
-                <AdminFormCard>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                        <AdminFormGroup title="Название компании">
+            <form className="grid grid-cols-1 gap-5" onSubmit={(e) => e.preventDefault()}>
+                <AdminFormCard title="Для кого подборка" description="Клиент увидит подборку по личной ссылке" icon={<Building2 size={19} />}>
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                        <AdminField label="Компания клиента">
                             <Controller
                                 control={control}
                                 name="for.name"
                                 rules={{ required: "Введите название компании" }}
-                                render={({ field }) => (
-                                    <AdminInput 
-                                        placeholder="Введите текст" 
-                                        {...field} 
-                                        error={errors.for?.name?.message} 
-                                    />
-                                )}
+                                render={({ field }) => <AdminInput placeholder="Например, ООО «Ромашка»" {...field} error={errors.for?.name?.message} />}
                             />
-                        </AdminFormGroup>
+                        </AdminField>
 
-                        <AdminFormGroup title="Статус подборки">
-                            <Controller
-                                control={control}
-                                name="status"
-                                rules={{ required: "Выберите статус" }}
-                                render={({ field }) => (
-                                    <AdminSelect
-                                        placeholder="Выбрать статус"
-                                        options={STATUS_OPTIONS}
-                                        value={field.value}
-                                        onChange={field.onChange}
-                                        error={errors.status?.message}
-                                    />
-                                )}
-                            />
-                        </AdminFormGroup>
-
-                        <AdminFormGroup title="Цвет метки компании">
+                        <AdminField label="Цвет метки" as="div" hint="Им подсвечивается подборка в списке">
                             <Controller
                                 control={control}
                                 name="for.color"
                                 rules={{ required: "Выберите цвет" }}
                                 render={({ field }) => (
-                                    <AdminColorPicker 
-                                        value={field.value} 
-                                        onChange={field.onChange} 
-                                        error={errors.for?.color?.message}
-                                        placeholder="#FFFFFF"
+                                    <AdminColorPicker value={field.value} onChange={field.onChange} error={errors.for?.color?.message} placeholder="#FFFFFF" />
+                                )}
+                            />
+                        </AdminField>
+
+                        <AdminField label="Статус" as="div" className="lg:col-span-2">
+                            <Controller
+                                control={control}
+                                name="status"
+                                rules={{ required: "Выберите статус" }}
+                                render={({ field }) => (
+                                    <AdminSegmentedControl
+                                        aria-label="Статус подборки"
+                                        tone="muted"
+                                        value={field.value}
+                                        options={[...STATUS_OPTIONS]
+                                            .sort((a, b) => STATUS_ORDER.indexOf(String(a.value)) - STATUS_ORDER.indexOf(String(b.value)))
+                                            .map((o) => ({ value: String(o.value), label: o.label }))}
+                                        onChange={field.onChange}
                                     />
                                 )}
                             />
-                        </AdminFormGroup>
+                        </AdminField>
                     </div>
                 </AdminFormCard>
 
-                <AdminFormCard title="Анализ вашей ниши">
-                    <AdminFormGroup title="Цель рекламной компании" className="mb-5">
-                        <Controller
-                            control={control}
-                            name="goal"
-                            rules={{ required: "Укажите цель" }}
-                            render={({ field }) => (
-                                <AdminTextarea 
-                                    placeholder="Введите текст" 
-                                    {...field} 
-                                    error={errors.goal?.message} 
-                                />
-                            )}
-                        />
-                    </AdminFormGroup>
+                <AdminFormCard title="Цель и аудитория" description="Блок «Анализ вашей ниши» в подборке" icon={<Target size={19} />}>
+                    <div className="grid grid-cols-1 gap-5">
+                        <AdminField label="Цель рекламной кампании">
+                            <Controller
+                                control={control}
+                                name="goal"
+                                rules={{ required: "Укажите цель" }}
+                                render={({ field }) => <AdminTextarea placeholder="Например, привлечь заявки на новый ЖК в Москве" className="min-h-[96px]" {...field} error={errors.goal?.message} />}
+                            />
+                        </AdminField>
 
-                    <AdminFormGroup title="Целевая аудитория">
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 mb-2.5">
-                            <div className="min-w-0">
-                                <Controller
-                                    control={control}
-                                    name="consumer.title"
-                                    rules={{ required: "Введите название сегмента" }}
-                                    render={({ field }) => (
-                                        <AdminInput 
-                                            placeholder="Название сегмента ЦА" 
-                                            {...field} 
-                                            error={errors.consumer?.title?.message} 
-                                        />
-                                    )}
-                                />
-                            </div>
+                        <AdminField label="Кто целевая аудитория" as="div">
+                            <Controller
+                                control={control}
+                                name="consumer.gender"
+                                render={({ field }) => (
+                                    <div role="radiogroup" aria-label="Пол аудитории" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                        {GENDER_OPTIONS.map((option) => {
+                                            const on = field.value === option.value;
+                                            return (
+                                                <button
+                                                    key={option.value}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={on}
+                                                    onClick={() => field.onChange(option.value)}
+                                                    className={cn(
+                                                        "flex h-[72px] cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 text-left transition duration-200 active:scale-98",
+                                                        on ? "border-ink bg-card" : "border-transparent bg-surface-2 hover:bg-surface-3"
+                                                    )}
+                                                >
+                                                    <span className="h-12 w-12 flex-none overflow-hidden rounded-full bg-card">
+                                                        <Image src={`/peronal-selection/${option.value}.png`} alt="" width={48} height={64} className="h-16 w-12 object-cover object-top" />
+                                                    </span>
+                                                    <span>
+                                                        <span className="block text-[15px] font-semibold text-ink">{option.label}</span>
+                                                        <span className="block text-xs text-muted">{option.hint}</span>
+                                                    </span>
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            />
+                        </AdminField>
 
-                            <div>
-                                <Controller
-                                    control={control}
-                                    name="consumer.gender"
-                                    render={({ field }) => (
-                                        <AdminToggleGroup
-                                            options={GENDER_OPTIONS}
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                        />
-                                    )}
-                                />
-                            </div>
-                        </div>
-
+                        <AdminField label="Портрет аудитории" hint="Заголовок и описание видит клиент">
+                            <Controller
+                                control={control}
+                                name="consumer.title"
+                                rules={{ required: "Введите название сегмента" }}
+                                render={({ field }) => <AdminInput placeholder="Например, мужчины 25–45 лет с доходом выше среднего" {...field} error={errors.consumer?.title?.message} />}
+                            />
+                        </AdminField>
                         <Controller
                             control={control}
                             name="consumer.description"
                             rules={{ required: "Введите описание" }}
-                            render={({ field }) => (
-                                <AdminTextarea 
-                                    placeholder="Описание целевой аудитории" 
-                                    {...field} 
-                                    error={errors.consumer?.description?.message} 
-                                />
-                            )}
+                            render={({ field }) => <AdminTextarea placeholder="Чем живут, что покупают, где читают" className="min-h-[96px]" {...field} error={errors.consumer?.description?.message} />}
                         />
-                    </AdminFormGroup>
-                </AdminFormCard>
-
-                {/* --- ИСПРАВЛЕННЫЙ БЛОК КОНТЕНТА --- */}
-                <AdminFormCard title="Контент">
-                    <AdminFormGroup title="Рекомендуемый формат контента">
-                        <Controller
-                            control={control}
-                            name="formats"
-                            // Добавлена валидация: массив должен быть > 0
-                            rules={{ 
-                                validate: (value) => (value && value.length > 0) || "Выберите хотя бы один формат" 
-                            }}
-                            render={({ field: { value, onChange } }) => (
-                                <>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-2.5 gap-x-2">
-                                        {CONTENT_OPTIONS.map((format) => {
-                                            const currentValues = value || [];
-                                            const isChecked = currentValues.includes(format);
-                                            
-                                            return (
-                                                <AdminCheckbox
-                                                    key={format}
-                                                    label={format}
-                                                    checked={isChecked}
-                                                    onChange={() => {
-                                                        const nextValues = isChecked
-                                                            ? currentValues.filter((item: string) => item !== format)
-                                                            : [...currentValues, format];
-                                                        onChange(nextValues);
-                                                    }}
-                                                />
-                                            )
-                                        })}
-                                    </div>
-                                    {errors.formats && (
-                                        <p className="text-danger text-sm mt-2 px-1 animate-in fade-in">
-                                            {errors.formats.message}
-                                        </p>
-                                    )}
-                                </>
-                            )}
-                        />
-                    </AdminFormGroup>
-                </AdminFormCard>
-                {/* ---------------------------------- */}
-
-                <AdminFormCard title="Персональная подборка каналов">
-                    <div className="pb-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {channels?.map((c) => {
-                            if (selectedChannelIds?.includes(c.id)) {
-                                return (
-                                    <ChannelCard
-                                        {...c}
-                                        key={c.id}
-                                        buttonAction="delete"
-                                        type="admin"
-                                        onAdminClick={(id) => setValue("channelIds", selectedChannelIds.filter(item => item !== id))}
-                                    />
-                                )
-                            }
-                        })}
-                        {(!selectedChannelIds || selectedChannelIds.length === 0) && (
-                            <p className="text-muted text-sm md:col-span-3 pb-2">Каналы еще не выбраны</p>
-                        )}
                     </div>
-                    <AdminInlineButton type="button" onClick={() => setAddChannelPage(true)}>
-                        Добавить канал
-                    </AdminInlineButton>
                 </AdminFormCard>
 
-                <AdminFormCard title="Итоговая стоимость">
+                <AdminFormCard title="Контент" description="Какие форматы рекомендуем клиенту" icon={<Sparkles size={19} />}>
+                    <Controller
+                        control={control}
+                        name="formats"
+                        rules={{ validate: (value) => (value && value.length > 0) || "Выберите хотя бы один формат" }}
+                        render={({ field: { value, onChange } }) => (
+                            <AdminChoiceChips options={CONTENT_OPTIONS} value={value || []} onChange={onChange} error={errors.formats?.message} />
+                        )}
+                    />
+                </AdminFormCard>
+
+                <AdminCardWithAction
+                    title="Каналы"
+                    description={pickedChannels.length ? `${pickedChannels.length} в подборке на ${rubles(autoTotal)}` : "Добавьте каналы из каталога"}
+                    action={pickedChannels.length > 0 && (
+                        <AdminButton type="button" className="rounded-full" onClick={() => setAddChannelPage(true)}>
+                            <Plus size={16} /> Добавить каналы
+                        </AdminButton>
+                    )}
+                >
+                    {pickedChannels.length === 0 ? (
+                        <button
+                            type="button"
+                            onClick={() => setAddChannelPage(true)}
+                            className="flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-muted transition hover:border-ink hover:text-ink"
+                        >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-on-ink"><Plus size={20} /></span>
+                            <span className="text-[15px] font-semibold">Добавить каналы</span>
+                        </button>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                            {pickedChannels.map((c) => (
+                                <ChannelRow
+                                    key={c.id}
+                                    channel={c}
+                                    mode="remove"
+                                    onClick={(id) => setValue("channelIds", selectedChannelIds.filter(item => item !== id))}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </AdminCardWithAction>
+
+                <AdminFormCard title="Итоговая стоимость" description="Сумма, которую увидит клиент" icon={<Wallet size={19} />}>
                     <AdminSegmentedControl
                         aria-label="Как считать стоимость"
                         tone="muted"
                         className="mb-4"
                         value={selectedCalculate}
                         options={[
-                            { value: 'auto', label: 'Автоматический подсчет' },
+                            { value: 'auto', label: 'Сумма цен каналов' },
                             { value: 'manual', label: 'Ввести вручную' }
                         ]}
                         onChange={(value) => {
                             setSelectedCalculate(value);
                             if (value === 'manual' && !manualTotal) {
-                                setManualTotal(`${formatPrice(autoTotal)} ₽`);
+                                setManualTotal(rubles(autoTotal));
                             }
                         }}
                     />
@@ -449,3 +421,34 @@ export const SelectionForm = ({
         </div>
     )
 }
+
+const STATUS_ORDER = ['draft', 'send', 'agreed', 'archive'];
+
+/** RU: Карточка формы с кнопкой справа от заголовка. */
+const AdminCardWithAction = ({
+    title,
+    description,
+    action,
+    children,
+}: {
+    title: string;
+    description: string;
+    action?: React.ReactNode;
+    children: React.ReactNode;
+}) => (
+    <div className="rounded-card bg-card p-6 text-ink shadow-card">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-2xl bg-surface-2 text-ink">
+                    <LayoutGrid size={19} />
+                </span>
+                <div>
+                    <p className="text-[18px] leading-[1.2] font-semibold tracking-[-0.02em]">{title}</p>
+                    <p className="mt-1 text-[13px] text-muted">{description}</p>
+                </div>
+            </div>
+            {action}
+        </div>
+        {children}
+    </div>
+);
