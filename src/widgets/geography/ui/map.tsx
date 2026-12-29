@@ -1,4 +1,5 @@
 'use client'
+import { groupNumber } from "@/shared/utils";
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -92,7 +93,7 @@ const MapPin = ({ data }: { data: ChannelData }) => {
                                 will-change-[transform,opacity,backdrop-filter]
                             ">
                                 <div className="text-white font-medium text-lg sm:text-2xl leading-none">
-                                    {data.subscribers}
+                                    {groupNumber(data.subscribers)}
                                 </div>
                                 <div className="text-gray-200 text-[10px] sm:text-xs leading-none mt-1 font-light">
                                     {data.label}

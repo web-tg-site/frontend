@@ -3,31 +3,36 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Plus } from "lucide-react";
-import { cn } from "@/shared/utils";
+import { cn, groupNumber } from "@/shared/utils";
 import { useCollections } from "@/shared/store/use-collections";
 import { IChannel } from "../types/ichannel";
 
-/** RU: 79279 → «79 тыс.», 1 413 202 → «1,4 млн». */
-const shortCount = (raw: string | number) => {
+/** RU: 79279 → «79 279 подписчиков». */
+const subscribersText = (raw: string | number) => {
     const n = Number(String(raw).replace(/\D/g, "")) || 0;
-    if (n >= 1e6)
-        return `${(n / 1e6).toFixed(1).replace(".", ",").replace(",0", "")} млн`;
-    if (n >= 1e3) return `${Math.round(n / 1e3)} тыс.`;
-    return String(n);
+    const tail = n % 100;
+    const last = n % 10;
+    const word =
+        tail > 10 && tail < 20
+            ? "подписчиков"
+            : last === 1
+              ? "подписчик"
+              : last >= 2 && last <= 4
+                ? "подписчика"
+                : "подписчиков";
+    return `${groupNumber(n)} ${word}`;
 };
 
 /**
- * RU: Компактная строка канала для каталога сайта: аватарка с соцсетью,
- * RU: название, тема, подписчики и цена, «+» добавляет в подборку.
+ * RU: Компактная строка канала для каталога сайта: аватарка, значок соцсети,
+ * RU: название и подписчики (цена — только на странице канала), «+» добавляет в подборку.
  * EN: Compact catalog row.
  */
 export const ChannelRow = ({
     id,
     image,
     name,
-    category,
     subscribers,
-    price,
     slug,
     socialType,
 }: IChannel) => {
@@ -41,39 +46,28 @@ export const ChannelRow = ({
             href={`/channel/${slug}`}
             className="group flex h-[66px] items-center gap-3 rounded-[18px] bg-white pr-2.5 pl-2.5 text-black transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
         >
-            <span className="relative h-11 w-11 flex-none">
-                <Image
-                    src={image}
-                    alt={name}
-                    width={44}
-                    height={44}
-                    className="h-11 w-11 rounded-full bg-gray-200 object-cover"
-                />
-                <Image
-                    src={`/socials/${socialType}.png`}
-                    alt=""
-                    width={18}
-                    height={18}
-                    className="absolute -right-1 -bottom-0.5 h-[18px] w-[18px] rounded-full border-2 border-white bg-white"
-                />
-            </span>
+            <Image
+                src={image}
+                alt={name}
+                width={44}
+                height={44}
+                className="h-11 w-11 flex-none rounded-full bg-gray-200 object-cover"
+            />
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] leading-tight font-medium">
-                    {name}
-                </span>
-                <span className="mt-1 flex items-center gap-1.5 text-[13px] text-black/50">
-                    <span
-                        className="h-[7px] w-[7px] flex-none rounded-full"
-                        style={{ backgroundColor: category?.color }}
-                        title={category?.name}
+                <span className="flex items-center gap-1.5">
+                    <Image
+                        src={`/socials/${socialType}.png`}
+                        alt={socialType}
+                        width={16}
+                        height={16}
+                        className="h-4 w-4 flex-none rounded-[5px]"
                     />
-                    <span className="whitespace-nowrap">
-                        {shortCount(subscribers)}
+                    <span className="truncate text-[15px] leading-tight font-medium">
+                        {name}
                     </span>
-                    <span>·</span>
-                    <span className="truncate font-medium text-black">
-                        {(price || 0).toLocaleString("ru-RU")} ₽
-                    </span>
+                </span>
+                <span className="mt-1 block text-[13px] text-black/50">
+                    {subscribersText(subscribers)}
                 </span>
             </span>
             <button

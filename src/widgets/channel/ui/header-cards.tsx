@@ -1,3 +1,4 @@
+import { formatRub, groupNumber } from "@/shared/utils";
 import { TopCard } from "../template/top-card";
 import Image from 'next/image';
 
@@ -13,12 +14,12 @@ export const ChannelHeaderCards = ({
     return (
         <div className="flex flex-row items-center gap-2.5 w-full">
             <TopCard 
-                title={subs}
+                title={groupNumber(subs)}
                 desc="Подписчиков"
             />
 
             <TopCard 
-                title={coast}
+                title={formatRub(coast)}
                 desc="Стоимость"
             />
             

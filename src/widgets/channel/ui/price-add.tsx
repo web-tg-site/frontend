@@ -1,4 +1,5 @@
 "use client"
+import { formatRub } from "@/shared/utils";
 
 import { LandingBlock, Title } from "@/shared/ui"
 import { PriceTemplate } from "../template/price-template"
@@ -53,7 +54,7 @@ export const PriceAdd = ({
                 {/* 1-й элемент: Реклама */}
                 <motion.div variants={itemVariants}>
                     <PriceTemplate 
-                        price={price.advertisement}
+                        price={formatRub(price.advertisement)}
                         title="Рекламный пост"
                         icon={LinearIcon}
                     />
@@ -62,7 +63,7 @@ export const PriceAdd = ({
                 {/* 2-й элемент: Интеграция */}
                 <motion.div variants={itemVariants}>
                     <PriceTemplate 
-                        price={price.integration}
+                        price={formatRub(price.integration)}
                         title="Интеграция"
                         icon={LineDuotoneIcon}
                     />
@@ -71,7 +72,7 @@ export const PriceAdd = ({
                 {/* 3-й элемент: Репост */}
                 <motion.div variants={itemVariants}>
                     <PriceTemplate 
-                        price={price.repost}
+                        price={formatRub(price.repost)}
                         title="Репост"
                         icon={MessageIcon}
                     /> 

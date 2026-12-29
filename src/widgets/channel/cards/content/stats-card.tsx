@@ -1,3 +1,4 @@
+import { groupNumber } from "@/shared/utils";
 import { cn } from "@/shared/utils"
 import { FIRST_VARIANT, SECOND_VARIANT } from "../../config/eye-template.config"
 import { GridCard } from "../../template/grid-card"
@@ -19,13 +20,13 @@ export const StatsCard = ({
             <div className="grid max-[500px]:grid-cols-1 grid-cols-2 gap-2.5">
                 <StatsTemplate 
                     eyes={FIRST_VARIANT}
-                    text={overallCoverage}
+                    text={groupNumber(overallCoverage)}
                     title="Средний охват постов"
                 />
 
                 <StatsTemplate 
                     eyes={SECOND_VARIANT}
-                    text={monthlyCoverage}
+                    text={groupNumber(monthlyCoverage)}
                     title="Средний охват в месяц"
                 />
 
