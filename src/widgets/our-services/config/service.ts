@@ -10,13 +10,13 @@ import {
 export const TOP_SERVICE: OurServiceCardProps[] = [
     {
         icon: DevelopmentIcon,
-        title: "Размещение рекламы в Telegram, VK и MAX",
-        image: "telegram.png"
+        title: "Размещение рекламы в VK и MAX",
+        image: "chats.png"
     },
     {
         icon: SeoIcon,
         title: "Подбор и рекомендация площадок под задачу",
-        image: "social-selection.png"
+        image: "social-networks.png"
     },
     {
         icon: DesignIcon,

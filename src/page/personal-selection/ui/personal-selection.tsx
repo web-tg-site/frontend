@@ -181,10 +181,16 @@ export const PersonalSelection = ({
                         Итоговая стоимость
                     </Title>
 
-                    <AnimatedCounter 
-                        value={parsePrice(personalSelection.total)} 
-                        className="text-white lg:text-[36px] min-[500px]:text-[28px] text-[20px] font-medium"
-                    />
+                    {personalSelection.hasHiddenChannels ? (
+                        <span className="text-white lg:text-[36px] min-[500px]:text-[28px] text-[20px] font-medium">
+                            Уточняйте у менеджера
+                        </span>
+                    ) : (
+                        <AnimatedCounter 
+                            value={parsePrice(personalSelection.total)} 
+                            className="text-white lg:text-[36px] min-[500px]:text-[28px] text-[20px] font-medium"
+                        />
+                    )}
                 </div>
             </div>
         </section>

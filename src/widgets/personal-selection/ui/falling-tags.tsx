@@ -13,7 +13,7 @@ const BASE_TAGS = [
     { text: "Аудитория", icon: Users, className: "bg-[#F44336] text-white" },
     { text: "Просмотры", icon: Eye, className: "bg-[#8D6E63] text-white" },
     { text: "Публикации", icon: FileText, className: "bg-[#655AF9] text-white" },
-    { text: "Телеграм каналы", icon: Send, className: "bg-[#FF9800] text-white" },
+    { text: "Каналы в MAX", icon: Send, className: "bg-[#FF9800] text-white" },
     { text: "Посты", icon: MessageCircle, className: "bg-[#E91E63] text-white" },
     { text: "Реклама", icon: Megaphone, className: "bg-[#2979FF] text-white" },
     { text: "Охваты", icon: BarChart3, className: "bg-[#00E676] text-white" },

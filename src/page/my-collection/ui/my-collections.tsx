@@ -34,6 +34,8 @@ export const MyCollections = ({
     // 3. Запрашиваем РЕАЛЬНЫЕ данные по этим ID
     const { data: channels = [], isLoading } = useChannelsByIds(channelIds);
 
+    const count = isLoading ? channelIds.length : channels.length;
+
     // Если не смонтированы — пустота
     if (!isMounted) return null
 
@@ -57,8 +59,8 @@ export const MyCollections = ({
                 </Headline>
 
                 <Numbers variant="2">
-                    {/* Показываем кол-во из стора (оно мгновенное) или из загруженных данных */}
-                    {channelIds.length} канал{getChannelEnding(channelIds.length)}
+                    {/* Канал могли скрыть с сайта, поэтому после загрузки считаем то, что пришло */}
+                    {count} канал{getChannelEnding(count)}
                 </Numbers>
             </div>
 
@@ -73,7 +75,7 @@ export const MyCollections = ({
                                 loading={true}
                                 // Заглушки для TS
                                 id={0} name="" slug="" image="" subscribers="" price={0} category={{} as any}
-                                socialType="telegram"
+                                socialType="vk"
                             />
                         ))
                     )}

@@ -52,7 +52,7 @@ export const ForWho = () => {
                 <div className="relative w-full max-w-[393px] min-[501px]:max-w-[80%] lg:max-w-[350px] min-[501px]:absolute lg:bottom-[30px] min-[501px]:left-1/2 min-[501px]:-translate-x-1/2">
                     <ForWhoCard 
                         title="Маркетинговые и рекламные агентства"
-                        text="Надёжный партнёр для закупки Telegram, ВК и MAX-трафиков под клиентов"
+                        text="Надёжный партнёр для закупки ВК и MAX-трафика под клиентов"
                         bottom
                     />
                 </div>

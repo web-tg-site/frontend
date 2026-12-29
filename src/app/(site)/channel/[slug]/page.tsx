@@ -1,16 +1,17 @@
 import { Channel } from '@/page/channel'
 import { getChannelForSeo } from '@/page/channel/api/get-channel-for-seo';
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 
 // Дефолтная заглушка (если канал не найден или ошибка API)
 const DEFAULT_SEO = {
     title: 'Каталог каналов',
-    description: 'Лучшие телеграм каналы',
+    description: 'Каналы и сообщества для рекламы',
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
-    const channel = await getChannelForSeo(slug);
+    const { channel } = await getChannelForSeo(slug);
 
     if (!channel) {
         return {
@@ -47,5 +48,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
+    const { missing } = await getChannelForSeo(slug);
+
+    // Настоящий ответ 404, чтобы поисковики убрали страницу из выдачи
+    if (missing) {
+        notFound();
+    }
+
     return <Channel slug={slug} />
 }

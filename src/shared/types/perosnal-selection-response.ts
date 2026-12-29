@@ -22,4 +22,6 @@ export interface PersonalSelectionResponse {
     selection: ChannelResponse[];
     status: PersonalSelectionStatus;
     channelIds: number[];
+    /** Часть каналов подборки скрыта с сайта, итог посчитан вместе с ними. */
+    hasHiddenChannels?: boolean;
 }

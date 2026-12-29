@@ -1,5 +1,5 @@
 {
-  "name": "Sway — реклама в Telegram, VK, MAX",
+  "name": "Sway — реклама в VK и MAX",
   "short_name": "Sway",
   "icons": [
     { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },

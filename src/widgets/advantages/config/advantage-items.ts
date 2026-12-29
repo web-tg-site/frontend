@@ -9,7 +9,7 @@ export const ADVANTAGE_ITEMS: AdvantagesCardItem[] = [
     {
         num: 2,
         color: "#3B82F6", // Синий
-        text: "Доступ к большинству рекламных площадок Telegram, ВК и MAX"
+        text: "Доступ к большинству рекламных площадок ВК и MAX"
     },
     {
         num: 3,

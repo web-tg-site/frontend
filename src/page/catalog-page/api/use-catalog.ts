@@ -11,9 +11,11 @@ export const useCatalog = () => {
             const { data: categories } = await $api.get<CategoryResponse[]>('/categories');
 
             const ichannels = fromChannelResponseArrayToIChannelArray(channels);
-            const category = categories.map((c) => {
-                return c.name
-            })
+            // Темы без единого канала в каталоге в фильтре не показываем
+            const used = new Set(channels.map(({ category }) => category.name));
+            const category = categories
+                .map(({ name }) => name)
+                .filter((name) => used.has(name));
 
             return {
                 ichannels,

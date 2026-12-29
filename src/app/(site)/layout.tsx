@@ -25,15 +25,10 @@ const DOMAIN = "https://sway-media.ru";
 export const metadata: Metadata = {
     metadataBase: new URL(DOMAIN),
     title: "Sway Media",
-    description: "Сервис по продаже рекламы в Telegram, ВКонтакте и MAX. Возможность создавать свои подборки каналов и заказ персональной подборки под задачи вашего бизнеса.",
+    description: "Сервис по продаже рекламы во ВКонтакте и MAX. Возможность создавать свои подборки каналов и заказ персональной подборки под задачи вашего бизнеса.",
     keywords: [
-        // Telegram
-        "реклама в телеграм",
-        "биржа телеграм каналов",
-        "купить рекламу telegram",
+        // Общие
         "подборка каналов",
-        "продвижение в тг",
-        "посевы телеграм",
         "нативная реклама",
         "каталог каналов",
         
@@ -66,7 +61,7 @@ export const metadata: Metadata = {
     ],
     openGraph: {
         title: "Sway Media",
-        description: "Сервис по продаже рекламы в Telegram, VK, MAX и создание подборок.",
+        description: "Сервис по продаже рекламы в VK и MAX и создание подборок.",
         url: DOMAIN,
         siteName: "Sway Media",
         locale: "ru_RU",
@@ -83,7 +78,7 @@ export const metadata: Metadata = {
     twitter: {
         card: "summary_large_image",
         title: "Sway Media",
-        description: "Сервис по продаже рекламы в Telegram, VK, MAX и создание подборок.",
+        description: "Сервис по продаже рекламы в VK и MAX и создание подборок.",
         images: ["/android-chrome-512x512.png"],
     },
     icons: {
@@ -132,7 +127,7 @@ export default function RootLayout({
                             name: "Sway Media",
                             url: DOMAIN,
                             logo: `${DOMAIN}/android-chrome-512x512.png`,
-                            description: "Биржа рекламы в Telegram, VK, MAX",
+                            description: "Биржа рекламы в VK и MAX",
                         }),
                     }}
                 />

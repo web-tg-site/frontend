@@ -28,14 +28,18 @@ export const Channels = () => {
                     </div>
                 </WeCard>
 
-                <WeCard className={cn(CARD_CLASSES)}>
+                <WeCard className={cn(CARD_CLASSES, "flex-wrap content-center gap-y-0.5 lg:gap-y-0.5 py-3")}>
                     <Numbers className={NUMBER_CLASSES}>
                         4,5К+
                     </Numbers>
 
-                    <Text variant="3" className="text-black/60">
-                        Telegram-каналов
+                    <Text variant="3" className="flex-1 text-black/60">
+                        сообществ, каналов, инфлюенсеров
                     </Text>
+
+                    <p className="w-full text-xs text-black/40">
+                        Какие соцсети, уточняйте у менеджера
+                    </p>
                 </WeCard>
 
                 <WeCard className={cn(CARD_CLASSES, "justify-end")}>
