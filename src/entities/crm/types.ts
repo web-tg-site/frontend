@@ -94,6 +94,8 @@ export interface Deal {
     clientLegalName: string | null;
     contract: DealContract;
     levyApplies: boolean;
+    /** Комиссия БЭК по РК */
+    kickback: number;
     cancelled: boolean;
     amount: number | null;
     note: string | null;
@@ -151,6 +153,7 @@ export interface DealPayload {
     client?: string;
     contract: DealContract;
     levyApplies: boolean;
+    kickback?: number;
     amount: number | null;
     note: string;
     managerId?: number | null;
@@ -168,11 +171,16 @@ export interface FinanceSummary {
     overhead: number;
     levy: number;
     managerBonus: number;
+    transferCard: number;
+    transferUsdt: number;
+    kickback: number;
+    vat: number;
     tax: number;
+    taxUsdt: number;
     net: number;
 }
 
-export type TaxMode = "none" | "income" | "profit";
+export type TaxMode = "none" | "income" | "profit" | "usn";
 export type ManagerBase = "payment" | "margin";
 
 export interface FinanceRate {
@@ -183,6 +191,147 @@ export interface FinanceRate {
     levyPercent: number;
     managerPercent: number;
     managerBase: ManagerBase;
+    vatPercent: number;
+    /** Агентский договор: НДС со всей оплаты, а не с вознаграждения */
+    agencyVatFull: boolean;
+    /** null — карта и USDT сотруднику не открыты */
+    cardCostPercent: number | null;
+    usdtCostPercent: number | null;
+    usdtTaxPercent: number | null;
+}
+
+export type CostGroup =
+    "fixed" | "variable" | "reserve" | "debt" | "amortization" | "interest";
+export type CostMethod = "amount" | "percent" | "manual";
+
+export interface CostValue {
+    validFrom: string;
+    method: CostMethod;
+    amount: number;
+    percent: number;
+}
+
+/** Статья отчёта */
+export interface CostItem {
+    id: number;
+    name: string;
+    group: CostGroup;
+    fundId: number | null;
+    /** Фонд для денег с карты и USDT */
+    offbookFundId: number | null;
+    value: CostValue | null;
+    /** Изменение, которое начнёт действовать позже */
+    next: CostValue | null;
+}
+
+export interface CostItemsResponse {
+    canEdit: boolean;
+    month: string;
+    gross: number;
+    auto: { name: string; amount: number }[];
+    items: CostItem[];
+}
+
+export interface CostItemPayload {
+    name: string;
+    group: CostGroup;
+    method: CostMethod;
+    amount: number;
+    percent: number;
+    month: string;
+    fundId: number | null;
+    offbookFundId: number | null;
+}
+
+export interface ReportLine {
+    key: string;
+    itemId: number | null;
+    name: string;
+    group: CostGroup;
+    plan: number | null;
+    spent: number;
+    fact: number | null;
+    amount: number;
+}
+
+export interface MonthReport {
+    revenue: number;
+    channelCosts: number;
+    directExpenses: number;
+    gross: number;
+    lines: ReportLine[];
+    fixed: number;
+    variable: number;
+    ebitda: number;
+    amortization: number;
+    interest: number;
+    taxKnown: boolean;
+    vat: number;
+    tax: number;
+    taxUsdt: number;
+    net: number;
+    reserves: number;
+    free: number;
+}
+
+export interface ReportResponse {
+    scope: "all" | "ip";
+    canEdit: boolean;
+    canClose: boolean;
+    months: {
+        month: string;
+        closed: boolean;
+        closedAt: string | null;
+        closedBy: string | null;
+        /** На сколько изменилась EBITDA после закрытия */
+        drift: number;
+        report: MonthReport;
+    }[];
+    total: MonthReport;
+}
+
+export type DebtKind = "credit" | "overdraft" | "loan" | "partner";
+
+export interface Debt {
+    id: number;
+    name: string;
+    kind: DebtKind;
+    balance: number;
+    paid: number;
+    creditLimit: number | null;
+    ratePercent: number | null;
+    monthlyPayment: number | null;
+    dueDate: string | null;
+    note: string | null;
+    payments: { id: number; amount: number; day: string }[];
+}
+
+export interface Asset {
+    id: number;
+    name: string;
+    note: string | null;
+    value: number;
+}
+
+export interface DebtsResponse {
+    debts: Debt[];
+    assets: Asset[];
+    debtTotal: number;
+    channelDebt: number;
+    receivable: number;
+    assetsTotal: number;
+    cash: number;
+    netDebt: number;
+    ebitdaMonths: number;
+    ebitdaYear: number | null;
+    debtToEbitda: number | null;
+}
+
+/** Процент менеджера с месяца */
+export interface BonusRate {
+    month: string;
+    percent: number;
+    base: ManagerBase;
 }
 
 export interface FinanceExpense {
@@ -192,6 +341,8 @@ export interface FinanceExpense {
     amount: number;
     day: string;
     dealId: number | null;
+    /** Гашение долга: деньги ушли, но это не расход */
+    debtId: number | null;
     dealClient: string | null;
     note: string | null;
     /** Из какого фонда; пусто — со счёта */
@@ -244,6 +395,8 @@ export interface FinanceOverview {
     scope: "all" | "ip";
     summary: FinanceSummary;
     previous: FinanceSummary | null;
+    /** Валовая прибыль за сегодня */
+    grossToday: number;
     paidDeals: number;
     ratesMissing: boolean;
     pending: { fromClients: number; clientsCount: number; toChannels: number };

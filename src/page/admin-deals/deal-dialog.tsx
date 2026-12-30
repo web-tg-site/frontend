@@ -69,6 +69,9 @@ export const DealDialog = ({
         deal?.contract ?? "service",
     );
     const [levyApplies, setLevyApplies] = useState(deal?.levyApplies ?? true);
+    const [kickback, setKickback] = useState(
+        toRublesInput(deal?.kickback || null),
+    );
     const [note, setNote] = useState(deal?.note ?? start?.note ?? "");
     const [showErrors, setShowErrors] = useState(false);
     const [creatingClient, setCreatingClient] = useState(false);
@@ -87,17 +90,24 @@ export const DealDialog = ({
         amount.trim() && (kopecks === null || kopecks < 0)
             ? "Сумма числом, например 300 000"
             : undefined;
+    const kickbackSum = kickback.trim() ? parseRubles(kickback) : 0;
+    const kickbackError =
+        kickbackSum === null || kickbackSum < 0
+            ? "Сумма числом, например 10 000"
+            : undefined;
     const hint = start?.clientHint?.trim();
 
     const submit = () => {
         setShowErrors(true);
-        if (!clientId || amountError) return;
+        if (!clientId || amountError || kickbackSum === null || kickbackError)
+            return;
         save.mutate({
             id: deal?.id,
             title: title.trim(),
             clientId,
             contract,
             levyApplies,
+            kickback: kickbackSum,
             amount: kopecks,
             note,
             ...(seesAllDeals && { managerId }),
@@ -213,6 +223,19 @@ export const DealDialog = ({
                     />
                 </AdminField>
                 <LevyCheckbox checked={levyApplies} onChange={setLevyApplies} />
+
+                <AdminField
+                    label="БЭК, ₽, необязательно"
+                    hint="Комиссия по этой РК. Вычитается из прибыли вместе с оплатами клиента"
+                >
+                    <AdminInput
+                        inputMode="decimal"
+                        placeholder="Если по сделке есть БЭК"
+                        value={kickback}
+                        onChange={(event) => setKickback(event.target.value)}
+                        error={kickbackError}
+                    />
+                </AdminField>
 
                 <AdminField label="Заметка, необязательно">
                     <AdminTextarea

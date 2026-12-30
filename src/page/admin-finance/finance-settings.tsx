@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import {
     crmApi,
     format,
+    MonthSelect,
     useCrmAction,
     useFinanceSettings,
     type FinanceRate,
@@ -25,10 +26,12 @@ import {
 import { useConfirm } from "@/shared/lib/confirm-dialog";
 import { todayMskIso } from "@/shared/lib/report-period";
 import { getErrorMessage } from "@/shared/utils";
+import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { SettingsTabs } from "@/widgets/settings-tabs";
 
 const TAX_LABELS: Record<TaxMode, string> = {
     none: "Не считаем",
+    usn: "УСН и НДС",
     income: "С дохода",
     profit: "С прибыли",
 };
@@ -52,7 +55,9 @@ const summary = (rate: FinanceRate) =>
     [
         rate.taxMode === "none"
             ? "налог не считаем"
-            : `налог ${format.percent(rate.taxPercent)} ${TAX_LABELS[rate.taxMode].toLowerCase()}`,
+            : rate.taxMode === "usn"
+              ? `налог ${format.percent(rate.taxPercent)}, НДС ${format.percent(rate.vatPercent)}`
+              : `налог ${format.percent(rate.taxPercent)} ${TAX_LABELS[rate.taxMode].toLowerCase()}`,
         `сбор ${format.percent(rate.levyPercent)}`,
         `бонус ${format.percent(rate.managerPercent)}`,
     ].join(", ");
@@ -61,10 +66,12 @@ interface RateModalProps {
     /** Откуда берём начальные значения. */
     latest?: FinanceRate;
     month: string;
+    /** Открыты карта и USDT */
+    offbook: boolean;
     onClose: () => void;
 }
 
-const RateModal = ({ latest, month, onClose }: RateModalProps) => {
+const RateModal = ({ latest, month, offbook, onClose }: RateModalProps) => {
     const [from, setFrom] = useState(month);
     const [taxMode, setTaxMode] = useState<TaxMode>(latest?.taxMode ?? "none");
     const [tax, setTax] = useState(String(latest?.taxPercent ?? ""));
@@ -73,6 +80,13 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
     const [bonusBase, setBonusBase] = useState<ManagerBase>(
         latest?.managerBase ?? "margin",
     );
+    const [vat, setVat] = useState(String(latest?.vatPercent ?? 5));
+    const [agencyVatFull, setAgencyVatFull] = useState(
+        latest?.agencyVatFull ?? false,
+    );
+    const [card, setCard] = useState(String(latest?.cardCostPercent ?? 7));
+    const [usdt, setUsdt] = useState(String(latest?.usdtCostPercent ?? 5));
+    const [usdtTax, setUsdtTax] = useState(String(latest?.usdtTaxPercent ?? 0));
     const [formError, setFormError] = useState<string | null>(null);
 
     const save = useCrmAction(crmApi.saveRate, {
@@ -82,7 +96,9 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
     });
 
     const submit = () => {
-        const values = [tax, levy, bonus].map(toPercent);
+        const values = [tax, levy, bonus, vat, card, usdt, usdtTax].map(
+            toPercent,
+        );
         if (!from) return setFormError("Укажите месяц");
         if (values.includes(null)) {
             return setFormError("Проценты указываются числом от 0 до 100");
@@ -95,6 +111,13 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
             levyPercent: values[1] ?? 0,
             managerPercent: values[2] ?? 0,
             managerBase: bonusBase,
+            vatPercent: values[3] ?? 0,
+            agencyVatFull,
+            ...(offbook && {
+                cardCostPercent: values[4] ?? 0,
+                usdtCostPercent: values[5] ?? 0,
+                usdtTaxPercent: values[6] ?? 0,
+            }),
         });
     };
 
@@ -111,13 +134,10 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
         >
             <AdminField
                 label="Действуют с месяца"
+                as="div"
                 hint="Прошлые месяцы не пересчитываются."
             >
-                <AdminInput
-                    type="month"
-                    value={from}
-                    onChange={(event) => setFrom(event.target.value)}
-                />
+                <MonthSelect value={from} onChange={setFrom} />
             </AdminField>
 
             <AdminField label="Рекламный сбор, %">
@@ -133,9 +153,14 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
                     aria-label="Как считать налог"
                     tone="muted"
                     value={taxMode}
-                    onChange={setTaxMode}
+                    onChange={(mode) => {
+                        setTaxMode(mode);
+                        // Ставка бухгалтера, её можно поменять
+                        if (mode === "usn" && !Number(tax)) setTax("15");
+                    }}
                     options={[
                         { value: "none", label: TAX_LABELS.none },
+                        { value: "usn", label: TAX_LABELS.usn },
                         { value: "income", label: TAX_LABELS.income },
                         { value: "profit", label: TAX_LABELS.profit },
                     ]}
@@ -150,7 +175,86 @@ const RateModal = ({ latest, month, onClose }: RateModalProps) => {
                     onChange={(event) => setTax(event.target.value)}
                 />
             </AdminField>
-            <AdminField label="Бонус менеджера считается" as="div">
+            {taxMode === "usn" && (
+                <>
+                    <p className="rounded-2xl bg-surface-2 px-4 py-3 text-[13px] text-muted">
+                        НДС уже внутри оплаты: при 5 % это оплата × 5 / 105.
+                        Налог берём с оплаты без НДС минус выплаты админам. Так
+                        считаем ИП и карту.
+                    </p>
+                    <AdminField label="НДС, %">
+                        <AdminInput
+                            inputMode="decimal"
+                            placeholder="5"
+                            value={vat}
+                            onChange={(event) => setVat(event.target.value)}
+                        />
+                    </AdminField>
+                    <AdminField label="НДС по агентскому договору" as="div">
+                        <AdminSegmentedControl<"part" | "full">
+                            aria-label="НДС по агентскому договору"
+                            tone="muted"
+                            value={agencyVatFull ? "full" : "part"}
+                            onChange={(value) =>
+                                setAgencyVatFull(value === "full")
+                            }
+                            options={[
+                                {
+                                    value: "part",
+                                    label: "С вознаграждения",
+                                },
+                                { value: "full", label: "Со всей оплаты" },
+                            ]}
+                        />
+                    </AdminField>
+                    {offbook && (
+                        <AdminField
+                            label="Свой налог с USDT, %"
+                            hint="С нашей части после издержек перевода, без НДС"
+                        >
+                            <AdminInput
+                                inputMode="decimal"
+                                placeholder="0"
+                                value={usdtTax}
+                                onChange={(event) =>
+                                    setUsdtTax(event.target.value)
+                                }
+                            />
+                        </AdminField>
+                    )}
+                </>
+            )}
+            {offbook && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <AdminField
+                        label="Издержки с карты, %"
+                        hint="С нашей части, после выплаты админу"
+                    >
+                        <AdminInput
+                            inputMode="decimal"
+                            placeholder="7"
+                            value={card}
+                            onChange={(event) => setCard(event.target.value)}
+                        />
+                    </AdminField>
+                    <AdminField
+                        label="Издержки с USDT, %"
+                        hint="С нашей части, после выплаты админу"
+                    >
+                        <AdminInput
+                            inputMode="decimal"
+                            placeholder="5"
+                            value={usdt}
+                            onChange={(event) => setUsdt(event.target.value)}
+                        />
+                    </AdminField>
+                </div>
+            )}
+            <AdminField
+                label="Бонус менеджера считается"
+                as="div"
+                hint="Общая ставка. Свой процент задают в профиле сотрудника"
+            >
                 <AdminSegmentedControl<ManagerBase>
                     aria-label="База бонуса менеджера"
                     tone="muted"
@@ -187,9 +291,12 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 export const FinanceSettings = () => {
     const { confirm } = useConfirm();
     const { data, isLoading } = useFinanceSettings();
-    const [modal, setModal] = useState<Omit<RateModalProps, "onClose"> | null>(
-        null,
-    );
+    const { data: profile } = useAdminProfile();
+    const offbook = profile?.access.includes("offbook_money") ?? false;
+    const [modal, setModal] = useState<Omit<
+        RateModalProps,
+        "onClose" | "offbook"
+    > | null>(null);
     const deleteRate = useCrmAction(crmApi.deleteRate, {
         success: "Ставки удалены",
     });
@@ -249,7 +356,9 @@ export const FinanceSettings = () => {
                                 value={
                                     !current || current.taxMode === "none"
                                         ? "Не считаем"
-                                        : `${format.percent(current.taxPercent)} ${TAX_LABELS[current.taxMode].toLowerCase()}`
+                                        : current.taxMode === "usn"
+                                          ? `${format.percent(current.taxPercent)} УСН и НДС ${format.percent(current.vatPercent)}`
+                                          : `${format.percent(current.taxPercent)} ${TAX_LABELS[current.taxMode].toLowerCase()}`
                                 }
                             />
                             <Row
@@ -258,6 +367,20 @@ export const FinanceSettings = () => {
                                     current?.levyPercent ?? 0,
                                 )}
                             />
+                            {offbook && (
+                                <Row
+                                    label="Издержки перевода"
+                                    value={`карта ${format.percent(current?.cardCostPercent ?? 7)}, USDT ${format.percent(current?.usdtCostPercent ?? 5)}`}
+                                />
+                            )}
+                            {offbook && current?.taxMode === "usn" && (
+                                <Row
+                                    label="Налог с USDT"
+                                    value={format.percent(
+                                        current.usdtTaxPercent,
+                                    )}
+                                />
+                            )}
                             <Row
                                 label="Бонус менеджера"
                                 value={`${format.percent(current?.managerPercent ?? 0)}${current?.managerPercent ? ` ${BONUS_LABELS[current.managerBase].toLowerCase()}` : ""}`}
@@ -333,7 +456,13 @@ export const FinanceSettings = () => {
                 </div>
             )}
 
-            {modal && <RateModal {...modal} onClose={() => setModal(null)} />}
+            {modal && (
+                <RateModal
+                    {...modal}
+                    offbook={offbook}
+                    onClose={() => setModal(null)}
+                />
+            )}
         </div>
     );
 };

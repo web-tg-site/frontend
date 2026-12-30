@@ -9,6 +9,7 @@ import {
     SUPERADMIN,
     useStaffAction,
 } from "@/entities/staff";
+import { BonusField } from "./bonus-field";
 import {
     AdminCheckbox,
     AdminField,
@@ -217,6 +218,7 @@ export const PersonDialog = ({
                 )}
                 <button type="submit" hidden />
             </form>
+            {person && <BonusField personId={person.id} />}
         </AdminModal>
     );
 };

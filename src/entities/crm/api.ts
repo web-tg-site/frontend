@@ -11,6 +11,13 @@ import {
 import { useToast } from "@/shared/lib/toast";
 import { $apiAdmin, getErrorMessage } from "@/shared/utils";
 import type {
+    BonusRate,
+    CostItemPayload,
+    CostItemsResponse,
+    Debt,
+    DebtsResponse,
+    ManagerBase,
+    ReportResponse,
     ClientDetail,
     ClientPayload,
     ClientSummary,
@@ -155,6 +162,41 @@ export const useFundHistory = (id: number | null) =>
                     items: FundHistoryItem[];
                 }>(`/finance/funds/${id}`)
             ).data,
+    });
+
+/** Отчёт о прибыли за месяцы from…to, YYYY-MM */
+export const useReport = (from: string, to: string) =>
+    useQuery({
+        queryKey: [CRM_KEY, "report", from, to],
+        queryFn: () => get<ReportResponse>("/finance/report", { from, to }),
+        placeholderData: keepPreviousData,
+        staleTime: 0,
+    });
+
+export const useCostItems = (enabled = true) =>
+    useQuery({
+        queryKey: [CRM_KEY, "cost-items"],
+        queryFn: () => get<CostItemsResponse>("/finance/items"),
+        enabled,
+        staleTime: 0,
+    });
+
+export const useDebts = () =>
+    useQuery({
+        queryKey: [CRM_KEY, "debts"],
+        queryFn: () => get<DebtsResponse>("/finance/debts"),
+        staleTime: 0,
+        retry: false,
+    });
+
+export const useBonusRates = (personId: number) =>
+    useQuery({
+        queryKey: [CRM_KEY, "bonus", personId],
+        queryFn: () => get<BonusRate[]>(`/people/${personId}/bonus`),
+        // Форма строится из ответа, поэтому старый процент не показываем
+        gcTime: 0,
+        staleTime: 0,
+        refetchOnWindowFocus: false,
     });
 
 export const useFinanceSettings = () =>
@@ -315,7 +357,70 @@ export const crmApi = {
         send("delete", `/finance/funds/${id}/moves/${moveId}`),
     deleteExpense: (id: number) => send("delete", `/finance/expenses/${id}`),
     saveRate: (
-        data: Omit<FinanceRate, "id" | "validFrom"> & { month: string },
+        data: Omit<
+            FinanceRate,
+            | "id"
+            | "validFrom"
+            | "cardCostPercent"
+            | "usdtCostPercent"
+            | "usdtTaxPercent"
+        > & {
+            month: string;
+            cardCostPercent?: number;
+            usdtCostPercent?: number;
+            usdtTaxPercent?: number;
+        },
     ) => send("put", "/finance/rates", data),
+    closeMonth: ({
+        month,
+        facts,
+    }: {
+        month: string;
+        facts: Record<string, number>;
+    }) => send("post", `/finance/report/${month}/close`, { facts }),
+    reopenMonth: (month: string) =>
+        send("post", `/finance/report/${month}/reopen`),
+    saveCostItem: ({ id, ...data }: CostItemPayload & { id?: number }) =>
+        send(id ? "put" : "post", `/finance/items${id ? `/${id}` : ""}`, data),
+    deleteCostItem: (id: number) => send("delete", `/finance/items/${id}`),
+    saveDebt: ({
+        id,
+        ...data
+    }: Omit<Debt, "id" | "paid" | "payments" | "note"> & {
+        id?: number;
+        note: string;
+    }) =>
+        send(id ? "put" : "post", `/finance/debts${id ? `/${id}` : ""}`, data),
+    deleteDebt: (id: number) => send("delete", `/finance/debts/${id}`),
+    payDebt: ({
+        id,
+        ...data
+    }: {
+        id: number;
+        amount: number;
+        interest: number;
+        paidAt: string;
+        fundId: number | null;
+    }) => send("post", `/finance/debts/${id}/payments`, data),
+    saveAsset: ({
+        id,
+        ...data
+    }: {
+        id?: number;
+        name: string;
+        note: string;
+        value: number;
+    }) =>
+        send(id ? "put" : "post", `/finance/assets${id ? `/${id}` : ""}`, data),
+    deleteAsset: (id: number) => send("delete", `/finance/assets/${id}`),
+    saveBonusRate: ({
+        personId,
+        ...data
+    }: {
+        personId: number;
+        month: string;
+        percent: number;
+        base: ManagerBase;
+    }) => send("put", `/people/${personId}/bonus`, data),
     deleteRate: (id: number) => send("delete", `/finance/rates/${id}`),
 };

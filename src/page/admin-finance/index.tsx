@@ -31,6 +31,8 @@ import {
     useReportPeriodSearchParams,
 } from "@/shared/lib/report-period";
 
+import { FinanceTabs } from "./finance-tabs";
+
 const SETTINGS_HREF = "/admin/finance/settings";
 const LIST_ROW =
     "flex items-center gap-4 border-b border-line-soft py-3 text-[15px] tabular-nums last:border-0";
@@ -77,6 +79,7 @@ export const AdminFinance = () => {
                     </AdminButton>
                 }
             />
+            <FinanceTabs />
             <AdminPeriodPicker
                 value={state}
                 onChange={setState}
@@ -120,12 +123,9 @@ export const AdminFinance = () => {
                             )}
                         />
                         <AdminMetricCard
-                            label="Маржа"
-                            value={format.share(
-                                data.summary.margin,
-                                data.summary.received,
-                            )}
-                            hint={`${format.rub(data.summary.margin)} после оплаты каналам и расходов по РК`}
+                            label="Валовая прибыль"
+                            value={format.rub(data.summary.margin)}
+                            hint={`${format.share(data.summary.margin, data.summary.received)} от оплат, сегодня ${format.rub(data.grossToday)}`}
                         />
                         <AdminMetricCard
                             label="Ждём от клиентов"
@@ -134,12 +134,12 @@ export const AdminFinance = () => {
                         />
                         <AdminMetricCard
                             emphasis
-                            label="Чистая прибыль"
+                            label="Чистая по факту расходов"
                             value={format.rub(data.summary.net)}
                             {...change(
                                 data,
                                 "net",
-                                "После расходов, сбора и налога",
+                                "Вместе с планом расходов считает «Отчёт»",
                             )}
                         />
                     </div>

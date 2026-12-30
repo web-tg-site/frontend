@@ -705,6 +705,9 @@ export const DealPage = ({ id }: { id: number }) => {
                     <Row label="Рекламный сбор">
                         {deal.levyApplies ? "Платим" : "Не платим"}
                     </Row>
+                    {deal.kickback > 0 && (
+                        <Row label="БЭК">{format.rub(deal.kickback)}</Row>
+                    )}
                     {deal.leadId && (
                         <Row label="Заявка">
                             <Link
