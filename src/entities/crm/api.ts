@@ -28,6 +28,7 @@ import type {
     PayMethod,
     PlacementPayload,
     SiteAnalytics,
+    UsdtRate,
 } from "./types";
 
 /** Сделки, заявки и деньги связаны: любое изменение обновляет их вместе. */
@@ -35,6 +36,17 @@ const CRM_KEY = "crm";
 
 const get = async <T>(url: string, params?: object) =>
     (await $apiAdmin.get<T>(url, { params })).data;
+
+/** Текущий курс USDT: обновляем раз в 5 минут, пока открыто окно */
+export const useUsdtRate = (enabled = true) =>
+    useQuery({
+        queryKey: [CRM_KEY, "usdt-rate"],
+        queryFn: () => get<UsdtRate>("/deals/usdt-rate"),
+        enabled,
+        staleTime: 5 * 60_000,
+        refetchInterval: 5 * 60_000,
+        retry: 1,
+    });
 
 export const useOverview = (period: ReportPeriodState) =>
     useQuery({
@@ -198,8 +210,9 @@ export const crmApi = {
     updateLead: ({
         id,
         ...data
-    }: { id: number } & Partial<Pick<Lead, "status" | "managerId" | "note" | "clientId">>) =>
-        send("put", `/leads/${id}`, data),
+    }: { id: number } & Partial<
+        Pick<Lead, "status" | "managerId" | "note" | "clientId">
+    >) => send("put", `/leads/${id}`, data),
 
     saveDeal: ({ id, ...data }: DealPayload & { id?: number }) =>
         id

@@ -8,19 +8,25 @@ import {
     PayMethodPicker,
     payMethodsFor,
     useCrmAction,
+    convertInput,
+    useUsdtRate,
+    usdToRub,
     type PayMethod,
     type Placement,
 } from "@/entities/crm";
 import { useAdminChannels } from "@/page/admin-channels/api/use-admin-channels";
+import { channelOptions } from "./channel-options";
+import { UsdtRateNote } from "./usdt-rate-note";
 import {
     AdminCheckbox,
+    AdminDatePicker,
+    AdminTimePicker,
     AdminField,
     AdminInput,
     AdminModal,
     AdminSelect,
 } from "@/shared/admin";
 import {
-    cn,
     getErrorMessage,
     parseRubles,
     toRublesInput,
@@ -34,11 +40,13 @@ const OTHER_CHANNEL = "other";
 interface PostDraft {
     key: string;
     publishAt: string;
+    publishTime: string;
 }
 
-const newPost = (publishAt = ""): PostDraft => ({
+const newPost = (publishAt = "", publishTime = ""): PostDraft => ({
     key: crypto.randomUUID(),
     publishAt,
+    publishTime,
 });
 
 const parsePercent = (value: string) => {
@@ -83,11 +91,21 @@ export const PlacementDialog = ({
     const [formatText, setFormatText] = useState(placement?.format ?? "");
     const [posts, setPosts] = useState<PostDraft[]>(
         placement?.posts.length
-            ? placement.posts.map((post) => newPost(post.publishAt ?? ""))
+            ? placement.posts.map((post) =>
+                  newPost(post.publishAt ?? "", post.publishTime ?? ""),
+              )
             : [newPost()],
     );
+    // Суммы размещения в USDT храним в рублях вместе с курсом,
+    // а в окне показываем снова в долларах по тому же курсу
+    const savedRate =
+        placement?.payMethod === "usdt" ? placement.usdtRate : null;
+    const inInput = (kopecks?: number) =>
+        savedRate && kopecks !== undefined
+            ? toRublesInput(Math.round(kopecks / savedRate))
+            : toRublesInput(kopecks);
     const [clientPrice, setClientPrice] = useState(
-        toRublesInput(placement?.clientPrice),
+        inInput(placement?.clientPrice),
     );
     const [percent, setPercent] = useState(
         placement
@@ -96,7 +114,7 @@ export const PlacementDialog = ({
                 : String(placement.commissionPercent)
             : DEFAULT_PERCENT,
     );
-    const [cost, setCost] = useState(toRublesInput(placement?.cost));
+    const [cost, setCost] = useState(inInput(placement?.cost));
     const [ownChannel, setOwnChannel] = useState(
         placement?.ownChannel ?? false,
     );
@@ -113,11 +131,54 @@ export const PlacementDialog = ({
         onDone: onClose,
     });
 
-    const price = parseRubles(clientPrice || "0");
-    const payout = ownChannel ? 0 : parseRubles(cost || "0");
+    const [keepSavedRate, setKeepSavedRate] = useState(Boolean(savedRate));
+    const liveRate = useUsdtRate(methods.includes("usdt"));
+    const isUsdt = payMethod === "usdt";
+    const rate = isUsdt
+        ? keepSavedRate && savedRate
+            ? savedRate
+            : (liveRate.data?.rate ?? null)
+        : null;
+    const rateMissing = isUsdt && !rate;
+
+    /** Суммы в поле: рубли или доллары; дальше всё считаем в рублях */
+    const typedPrice = parseRubles(clientPrice || "0");
+    const typedPayout = ownChannel ? 0 : parseRubles(cost || "0");
+    const toRub = (minor: number | null) =>
+        minor === null
+            ? null
+            : isUsdt
+              ? rate
+                  ? usdToRub(minor, rate)
+                  : null
+              : minor;
+    const price = toRub(typedPrice);
+    const payout = toRub(typedPayout);
+    const money = (minor: number) =>
+        isUsdt ? format.usd(minor) : format.rub(minor);
+    const unit = isUsdt ? "$" : "₽";
+
+    const changeMethod = (next: PayMethod) => {
+        const live = liveRate.data?.rate;
+        if (next === "usdt" && payMethod !== "usdt" && live) {
+            setClientPrice((v) => convertInput(v, live, "usd"));
+            setCost((v) => convertInput(v, live, "usd"));
+            setKeepSavedRate(false);
+        } else if (next !== "usdt" && payMethod === "usdt" && rate) {
+            setClientPrice((v) => convertInput(v, rate, "rub"));
+            setCost((v) => convertInput(v, rate, "rub"));
+        }
+        setPayMethod(next);
+    };
     const percentValue = ownChannel ? null : parsePercent(percent);
     const percentBad = !ownChannel && percent.trim() && percentValue === null;
     const count = posts.length;
+    const updatePost = (key: string, patch: Partial<PostDraft>) =>
+        setPosts((current) =>
+            current.map((item) =>
+                item.key === key ? { ...item, ...patch } : item,
+            ),
+        );
     const ours = (price ?? 0) - (payout ?? 0);
     const error = (bad: unknown, text: string) =>
         showErrors && bad ? text : undefined;
@@ -134,8 +195,12 @@ export const PlacementDialog = ({
         setChannelId(Number(value));
         setChannelName(channel?.name ?? "");
         // Цена из каталога — подсказка за один пост, уже введённую не трогаем
-        if (!clientPrice && channel?.price) {
-            const next = String(channel.price * count);
+        if (!clientPrice && channel?.price && !rateMissing) {
+            const next = String(
+                rate
+                    ? Math.round((channel.price * count) / rate)
+                    : channel.price * count,
+            );
             setClientPrice(next);
             const nextCost = costInput(next, percent);
             if (nextCost !== null) setCost(nextCost);
@@ -158,6 +223,9 @@ export const PlacementDialog = ({
         setShowErrors(true);
         if (
             !channelName.trim() ||
+            rateMissing ||
+            typedPrice === null ||
+            typedPayout === null ||
             price === null ||
             price < 0 ||
             payout === null ||
@@ -175,6 +243,7 @@ export const PlacementDialog = ({
             publishAt: null,
             posts: posts.map((post) => ({
                 publishAt: post.publishAt || null,
+                publishTime: (post.publishAt && post.publishTime) || null,
             })),
             clientPrice: price,
             cost: payout,
@@ -183,6 +252,7 @@ export const PlacementDialog = ({
             commissionPercent: percentValue,
             terms,
             payMethod,
+            usdtRate: rate,
         });
     };
 
@@ -217,13 +287,7 @@ export const PlacementDialog = ({
                                 value: OTHER_CHANNEL,
                                 label: "Нет в каталоге, впишу сам",
                             },
-                            ...channels.map((channel) => ({
-                                value: Number(channel.id),
-                                label: channel.name,
-                                description: channel.price
-                                    ? `${format.rub(channel.price * 100)} за пост`
-                                    : undefined,
-                            })),
+                            ...channelOptions(channels),
                         ]}
                         onChange={pickChannel}
                         error={error(!custom && !channelName, "Выберите канал")}
@@ -257,9 +321,9 @@ export const PlacementDialog = ({
             <AdminField
                 label={`Посты · ${count}`}
                 as="div"
-                hint="Если в канале несколько постов, добавьте каждый со своей датой выхода"
+                hint="Если в канале несколько постов, добавьте каждый со своей датой. Время по Москве, по желанию"
             >
-                <ul className="grid gap-2 sm:grid-cols-2">
+                <ul className="grid gap-2 lg:grid-cols-2">
                     {posts.map((post, index) => (
                         <li
                             key={post.key}
@@ -268,27 +332,25 @@ export const PlacementDialog = ({
                             <span className="w-14 shrink-0 text-[13px] font-semibold text-ink">
                                 Пост {index + 1}
                             </span>
-                            <input
-                                type="date"
+                            <AdminDatePicker
+                                size="sm"
+                                className="min-w-0 flex-1"
                                 aria-label={`Дата поста ${index + 1}`}
+                                placeholder="Дата выхода"
                                 value={post.publishAt}
-                                onChange={(event) =>
-                                    setPosts((current) =>
-                                        current.map((item) =>
-                                            item.key === post.key
-                                                ? {
-                                                      ...item,
-                                                      publishAt:
-                                                          event.target.value,
-                                                  }
-                                                : item,
-                                        ),
-                                    )
+                                onChange={(publishAt) =>
+                                    updatePost(post.key, { publishAt })
                                 }
-                                className={cn(
-                                    "min-w-0 flex-1 rounded-[12px] bg-card px-3 py-2 text-sm font-medium outline-none",
-                                    post.publishAt ? "text-ink" : "text-muted",
-                                )}
+                            />
+                            <AdminTimePicker
+                                size="sm"
+                                className="w-[112px] shrink-0"
+                                aria-label={`Время поста ${index + 1}`}
+                                disabled={!post.publishAt}
+                                value={post.publishTime}
+                                onChange={(publishTime) =>
+                                    updatePost(post.key, { publishTime })
+                                }
                             />
                             <button
                                 type="button"
@@ -321,26 +383,44 @@ export const PlacementDialog = ({
                 </ul>
             </AdminField>
 
+            {methods.length > 1 && (
+                <AdminField
+                    label="Куда платит клиент"
+                    as="div"
+                    hint={
+                        isUsdt
+                            ? "В USDT суммы вводятся в долларах, в рубли CRM пересчитает по курсу"
+                            : undefined
+                    }
+                >
+                    <PayMethodPicker
+                        value={payMethod}
+                        methods={methods}
+                        onChange={changeMethod}
+                    />
+                </AdminField>
+            )}
+
             <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)]">
                 <AdminField
                     label={
                         count > 1
-                            ? `Цена для клиента за ${count} поста, ₽`
-                            : "Цена для клиента, ₽"
+                            ? `Цена для клиента за ${count} поста, ${unit}`
+                            : `Цена для клиента, ${unit}`
                     }
                     hint={
-                        count > 1 && price
-                            ? `${format.rub(Math.round(price / count))} за пост`
+                        count > 1 && typedPrice
+                            ? `${money(Math.round(typedPrice / count))} за пост`
                             : undefined
                     }
                 >
                     <AdminInput
                         inputMode="decimal"
-                        placeholder="300 000"
+                        placeholder={isUsdt ? "3 500" : "300 000"}
                         value={clientPrice}
                         onChange={(event) => changePrice(event.target.value)}
                         error={error(
-                            price === null || price < 0,
+                            typedPrice === null || typedPrice < 0,
                             "Сумма числом",
                         )}
                     />
@@ -356,10 +436,10 @@ export const PlacementDialog = ({
                     />
                 </AdminField>
                 <AdminField
-                    label="Платим админу, ₽"
+                    label={`Платим админу, ${unit}`}
                     hint={
-                        count > 1 && payout
-                            ? `${format.rub(Math.round(payout / count))} за пост`
+                        count > 1 && typedPayout
+                            ? `${money(Math.round(typedPayout / count))} за пост`
                             : undefined
                     }
                 >
@@ -370,12 +450,25 @@ export const PlacementDialog = ({
                         disabled={ownChannel}
                         onChange={(event) => setCost(event.target.value)}
                         error={error(
-                            payout === null || payout < 0,
+                            typedPayout === null || typedPayout < 0,
                             "Сумма числом",
                         )}
                     />
                 </AdminField>
             </div>
+
+            {isUsdt && (
+                <UsdtRateNote
+                    rate={rate}
+                    loading={liveRate.isLoading}
+                    saved={keepSavedRate && Boolean(savedRate)}
+                    live={liveRate.data}
+                    price={price}
+                    payout={payout}
+                    onUseLive={() => setKeepSavedRate(false)}
+                    showError={showErrors}
+                />
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-accent-soft px-4 py-3 text-[13px]">
                 <AdminCheckbox
@@ -387,21 +480,11 @@ export const PlacementDialog = ({
                 <span className="text-muted tabular-nums">
                     Нам остаётся{" "}
                     <b className="text-[15px] font-semibold text-accent">
-                        {format.rub(ours)}
+                        {rateMissing ? "—" : format.rub(ours)}
                     </b>{" "}
                     ({format.share(ours, price ?? 0)})
                 </span>
             </div>
-
-            {methods.length > 1 && (
-                <AdminField label="Куда платит клиент" as="div">
-                    <PayMethodPicker
-                        value={payMethod}
-                        methods={methods}
-                        onChange={setPayMethod}
-                    />
-                </AdminField>
-            )}
 
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <AdminField label="Токен рекламы (erid), необязательно">

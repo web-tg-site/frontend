@@ -21,6 +21,7 @@ import {
     type Fund,
 } from "@/entities/crm";
 import {
+    AdminDatePicker,
     AdminButton,
     AdminField,
     AdminIconButton,
@@ -212,11 +213,10 @@ const useDepositForm = (fund: Fund, freeCash: number, onDone: () => void) => {
                     />
                 </AdminField>
                 <AdminField label="Дата">
-                    <AdminInput
-                        type="date"
-                        max={todayMskIso()}
+                    <AdminDatePicker
                         value={movedAt}
-                        onChange={(event) => setMovedAt(event.target.value)}
+                        onChange={setMovedAt}
+                        max={todayMskIso()}
                     />
                 </AdminField>
             </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import {
+    AdminDatePicker,
     AdminField,
     AdminInput,
     AdminModal,
@@ -18,7 +19,8 @@ import {
     toRublesInput,
 } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
-import { crmApi, useClient, useCrmAction } from "./api";
+import { crmApi, useClient, useCrmAction, useUsdtRate } from "./api";
+import { convertInput, usdToRub } from "./usdt";
 import { ClientPicker } from "./client-picker";
 import { payMethodsFor } from "./config";
 import { useExpenseForm } from "./expense-modal";
@@ -112,8 +114,28 @@ const useIncomeForm = (onDone: () => void) => {
         onDone,
     });
 
-    const kopecks = parseRubles(amount);
+    const usdt = useUsdtRate(methods.includes("usdt"));
+    const isUsdt = method === "usdt";
+    const rate = isUsdt ? (usdt.data?.rate ?? null) : null;
+    // В USDT сумму вводят в долларах, записываем в рублях по текущему курсу
+    const typed = parseRubles(amount);
+    const kopecks =
+        typed === null
+            ? null
+            : isUsdt
+              ? rate
+                  ? usdToRub(typed, rate)
+                  : null
+              : typed;
     const amountOk = kopecks !== null && kopecks > 0;
+    const changeMethod = (next: PayMethod) => {
+        const live = usdt.data?.rate;
+        if (live && next === "usdt" && method !== "usdt")
+            setAmount((v) => convertInput(v, live, "usd"));
+        if (live && next !== "usdt" && method === "usdt")
+            setAmount((v) => convertInput(v, live, "rub"));
+        setMethod(next);
+    };
     const error = (ok: unknown, text: string) =>
         showErrors && !ok ? text : undefined;
 
@@ -122,7 +144,11 @@ const useIncomeForm = (onDone: () => void) => {
         const picked = campaigns.find((item) => item.id === id);
         // Сумма по умолчанию — долг клиента по РК
         if (picked && !amount && picked.clientDebt > 0) {
-            setAmount(toRublesInput(picked.clientDebt));
+            setAmount(
+                isUsdt && rate
+                    ? toRublesInput(Math.round(picked.clientDebt / rate))
+                    : toRublesInput(picked.clientDebt),
+            );
         }
     };
 
@@ -134,7 +160,15 @@ const useIncomeForm = (onDone: () => void) => {
             amount: kopecks,
             paidAt,
             method,
-            note: note.trim() || undefined,
+            note:
+                (isUsdt && rate && typed !== null
+                    ? [
+                          note.trim(),
+                          `${format.usd(typed)} по курсу ${format.rate(rate)}`,
+                      ]
+                          .filter(Boolean)
+                          .join(" · ")
+                    : note.trim()) || undefined,
         });
     };
 
@@ -194,7 +228,18 @@ const useIncomeForm = (onDone: () => void) => {
                 />
             </AdminField>
             <div className="grid gap-4 sm:grid-cols-2">
-                <AdminField label="Сумма, ₽">
+                <AdminField
+                    label={isUsdt ? "Сумма, $" : "Сумма, ₽"}
+                    hint={
+                        isUsdt
+                            ? rate
+                                ? `1 USDT = ${format.rate(rate)}${typed ? ` · ${format.rub(kopecks ?? 0)}` : ""}`
+                                : usdt.isLoading
+                                  ? "Загружаем курс USDT…"
+                                  : "Курс USDT не загрузился"
+                            : undefined
+                    }
+                >
                     <AdminInput
                         inputMode="decimal"
                         placeholder="300 000"
@@ -204,11 +249,10 @@ const useIncomeForm = (onDone: () => void) => {
                     />
                 </AdminField>
                 <AdminField label="Дата поступления">
-                    <AdminInput
-                        type="date"
-                        max={todayMskIso()}
+                    <AdminDatePicker
                         value={paidAt}
-                        onChange={(event) => setPaidAt(event.target.value)}
+                        onChange={setPaidAt}
+                        max={todayMskIso()}
                         error={error(paidAt, "Укажите дату")}
                     />
                 </AdminField>
@@ -219,7 +263,7 @@ const useIncomeForm = (onDone: () => void) => {
                         compact
                         value={method}
                         methods={methods}
-                        onChange={setMethod}
+                        onChange={changeMethod}
                     />
                 </AdminField>
             )}

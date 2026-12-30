@@ -1,5 +1,7 @@
 "use client";
 
+import { LevyCheckbox } from "./levy-checkbox";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
@@ -14,7 +16,6 @@ import {
 } from "@/entities/crm";
 import { ClientDialog } from "@/page/admin-clients/client-dialog";
 import {
-    AdminCheckbox,
     AdminField,
     AdminIconButton,
     AdminInput,
@@ -211,11 +212,7 @@ export const DealDialog = ({
                         ]}
                     />
                 </AdminField>
-                <AdminCheckbox
-                    label="С РК платим рекламный сбор"
-                    checked={levyApplies}
-                    onChange={setLevyApplies}
-                />
+                <LevyCheckbox checked={levyApplies} onChange={setLevyApplies} />
 
                 <AdminField label="Заметка, необязательно">
                     <AdminTextarea

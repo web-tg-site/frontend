@@ -50,6 +50,8 @@ export interface Placement {
     commissionPercent: number | null;
     terms: string | null;
     payMethod: PayMethod;
+    /** Курс USDT, если суммы вводили в долларах */
+    usdtRate: number | null;
     seller: Manager | null;
     /** Посты по датам: в одном канале можно купить несколько */
     posts: PlacementPost[];
@@ -60,6 +62,8 @@ export interface Placement {
 export interface PlacementPost {
     id: number | null;
     publishAt: string | null;
+    /** «ЧЧ:ММ» по Москве, необязательно */
+    publishTime: string | null;
     note: string | null;
 }
 
@@ -112,7 +116,15 @@ export interface Deal {
     expenses: DealExpense[];
 }
 
+export interface UsdtRate {
+    /** Рублей за 1 USDT */
+    rate: number;
+    source: "market" | "cbr";
+    updatedAt: string;
+}
+
 export interface PlacementPayload {
+    usdtRate?: number | null;
     id?: number;
     channelId: number | null;
     channelName: string;
@@ -126,7 +138,11 @@ export interface PlacementPayload {
     terms?: string;
     payMethod?: PayMethod;
     sellerId?: number | null;
-    posts?: { publishAt: string | null; note?: string }[];
+    posts?: {
+        publishAt: string | null;
+        publishTime?: string | null;
+        note?: string;
+    }[];
 }
 
 export interface DealPayload {

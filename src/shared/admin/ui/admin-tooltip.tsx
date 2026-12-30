@@ -8,6 +8,8 @@ interface AdminTooltipProps {
     text: string;
     children: ReactNode;
     className?: string;
+    /** Длинный текст в несколько строк вместо одной. */
+    multiline?: boolean;
 }
 
 interface Position {
@@ -28,6 +30,7 @@ export const AdminTooltip = ({
     text,
     children,
     className,
+    multiline,
 }: AdminTooltipProps) => {
     const anchorRef = useRef<HTMLSpanElement>(null);
     const bubbleRef = useRef<HTMLSpanElement>(null);
@@ -83,7 +86,10 @@ export const AdminTooltip = ({
                         ref={bubbleRef}
                         role="tooltip"
                         className={cn(
-                            "pointer-events-none fixed z-[10000] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-on-ink shadow-float",
+                            "pointer-events-none fixed z-[10000] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-on-ink shadow-float",
+                            multiline
+                                ? "w-80 max-w-[calc(100vw-16px)] whitespace-pre-line rounded-xl px-3.5 py-3 text-left leading-relaxed"
+                                : "whitespace-nowrap",
                             !position.below && "-translate-y-full",
                         )}
                         style={{ left: position.x, top: position.y }}

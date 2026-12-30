@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Landmark, PiggyBank } from "lucide-react";
 import {
+    AdminDatePicker,
     AdminField,
     AdminInput,
     AdminModal,
@@ -293,11 +294,10 @@ export const useExpenseForm = ({
                     />
                 </AdminField>
                 <AdminField label="Дата">
-                    <AdminInput
-                        type="date"
-                        max={todayMskIso()}
+                    <AdminDatePicker
                         value={spentAt}
-                        onChange={(event) => setSpentAt(event.target.value)}
+                        onChange={setSpentAt}
+                        max={todayMskIso()}
                         error={error(spentAt, "Укажите дату")}
                     />
                 </AdminField>
