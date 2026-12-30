@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AdminDatePicker } from "./form/admin-date-picker";
 import { cn } from "@/shared/utils";
 import { AdminSegmentedControl } from "./admin-segmented-control";
 import { formatReportPeriodLabel } from "@/shared/lib/report-period";
@@ -26,9 +27,6 @@ interface AdminPeriodPickerProps {
     pending?: boolean;
     className?: string;
 }
-
-const dateInputClass =
-    "h-10 rounded-full border border-line bg-card px-4 text-sm font-medium text-ink outline-none transition focus:border-ink";
 
 /**
  * RU: Фильтр периода как в OVEL CRM: месяц, квартал, год, всё время, свой период
@@ -126,30 +124,28 @@ export const AdminPeriodPicker = ({
 
             {value.period === "custom" && value.offset === 0 && (
                 <div className="flex items-center gap-2">
-                    <input
-                        type="date"
+                    <AdminDatePicker
+                        size="pill"
+                        className="w-44"
                         aria-label="С даты"
+                        placeholder="С даты"
                         value={value.from ?? ""}
                         max={value.to || undefined}
-                        onChange={(event) =>
-                            event.target.value &&
-                            onChange({ ...value, from: event.target.value })
+                        onChange={(from) =>
+                            from && onChange({ ...value, from })
                         }
-                        className={dateInputClass}
                     />
                     <span aria-hidden="true" className="text-muted">
                         –
                     </span>
-                    <input
-                        type="date"
+                    <AdminDatePicker
+                        size="pill"
+                        className="w-44"
                         aria-label="По дату"
+                        placeholder="По дату"
                         value={value.to ?? ""}
                         min={value.from || undefined}
-                        onChange={(event) =>
-                            event.target.value &&
-                            onChange({ ...value, to: event.target.value })
-                        }
-                        className={dateInputClass}
+                        onChange={(to) => to && onChange({ ...value, to })}
                     />
                 </div>
             )}

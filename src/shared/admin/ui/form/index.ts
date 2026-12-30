@@ -16,3 +16,4 @@ export * from "./admin-photo-field";
 export * from "./admin-field";
 export * from "./admin-choice-chips";
 export * from "./admin-tags-input";
+export * from "./admin-date-picker";

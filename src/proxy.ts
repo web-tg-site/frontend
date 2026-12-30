@@ -15,7 +15,7 @@ const SECTION_ACCESS: { access: AdminAccess; paths: string[] }[] = [
     { access: 'selections', paths: ['/admin/personal-selection'] }
 ]
 
-const SUPERADMIN_ONLY = ['/admin/roles']
+const SUPERADMIN_ONLY = ['/admin/roles', '/admin/finance/debts']
 
 const isInside = (path: string, sections: string[]) =>
     sections.some((section) => path === section || path.startsWith(`${section}/`))

@@ -481,7 +481,10 @@ export const DealPage = ({ id }: { id: number }) => {
                                                             {post.publishAt
                                                                 ? format.day(
                                                                       post.publishAt,
-                                                                  )
+                                                                  ) +
+                                                                  (post.publishTime
+                                                                      ? `, ${post.publishTime}`
+                                                                      : "")
                                                                 : "дата не назначена"}
                                                         </li>
                                                     );
@@ -493,6 +496,21 @@ export const DealPage = ({ id }: { id: number }) => {
                                     <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                                         <Money label="Клиент платит">
                                             {format.rub(item.clientPrice)}
+                                            {item.payMethod === "usdt" &&
+                                                item.usdtRate && (
+                                                    <small className="block text-xs font-medium text-muted">
+                                                        {format.usd(
+                                                            Math.round(
+                                                                item.clientPrice /
+                                                                    item.usdtRate,
+                                                            ),
+                                                        )}{" "}
+                                                        по{" "}
+                                                        {format.rate(
+                                                            item.usdtRate,
+                                                        )}
+                                                    </small>
+                                                )}
                                         </Money>
                                         <Money label="Админу">
                                             {item.ownChannel
@@ -687,6 +705,9 @@ export const DealPage = ({ id }: { id: number }) => {
                     <Row label="Рекламный сбор">
                         {deal.levyApplies ? "Платим" : "Не платим"}
                     </Row>
+                    {deal.kickback > 0 && (
+                        <Row label="БЭК">{format.rub(deal.kickback)}</Row>
+                    )}
                     {deal.leadId && (
                         <Row label="Заявка">
                             <Link

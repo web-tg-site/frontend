@@ -70,6 +70,31 @@ export const AdminModal = ({
 
                     <motion.div
                         role="dialog"
+                        onKeyDown={(event) => {
+                            // Enter в поле формы = кнопка подтверждения,
+                            // в многострочном поле — Ctrl/⌘ + Enter
+                            if (
+                                event.key !== "Enter" ||
+                                event.shiftKey ||
+                                event.nativeEvent.isComposing ||
+                                !showConfirmButton ||
+                                loading
+                            )
+                                return;
+                            const target = event.target as HTMLElement;
+                            const isTextarea = target.tagName === "TEXTAREA";
+                            if (target.tagName !== "INPUT" && !isTextarea)
+                                return;
+                            if (isTextarea && !(event.metaKey || event.ctrlKey))
+                                return;
+                            // Открытый список выбора: Enter выбирает пункт
+                            if (target.getAttribute("aria-expanded") === "true")
+                                return;
+                            const type = (target as HTMLInputElement).type;
+                            if (type === "checkbox" || type === "radio") return;
+                            event.preventDefault();
+                            onConfirm();
+                        }}
                         aria-modal="true"
                         aria-label={title}
                         initial={{ opacity: 0, x: 40 }}

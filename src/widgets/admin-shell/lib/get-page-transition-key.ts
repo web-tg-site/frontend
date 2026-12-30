@@ -8,6 +8,12 @@ const TABBED_ROUTE_GROUPS: Record<string, string[]> = {
         "/admin/catalog",
         "/admin/category-check",
     ],
+    finance: [
+        "/admin/finance",
+        "/admin/finance/report",
+        "/admin/finance/items",
+        "/admin/finance/debts",
+    ],
     settings: ["/admin/settings", "/admin/roles", "/admin/finance/settings"],
 };
 

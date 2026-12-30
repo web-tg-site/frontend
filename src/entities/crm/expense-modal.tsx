@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Landmark, PiggyBank } from "lucide-react";
 import {
+    AdminDatePicker,
     AdminField,
     AdminInput,
     AdminModal,
@@ -16,14 +17,19 @@ import {
     parseRubles,
     toRublesInput,
 } from "@/shared/utils";
-import { crmApi, useCrmAction, useFunds, useManagers } from "./api";
+import {
+    crmApi,
+    useCostItems,
+    useCrmAction,
+    useFunds,
+    useManagers,
+} from "./api";
 import * as format from "./format";
 import type { FinanceExpense } from "./types";
 
 const COMMON_CATEGORIES = [
     "Реклама",
     "Сервисы",
-    "Зарплаты",
     "Подрядчики",
     "Банк",
     "Прочее",
@@ -151,6 +157,11 @@ export const useExpenseForm = ({
     const general = dealId === null;
     const funds = useFunds();
     const people = useManagers(general);
+    // Статьи отчёта: расход с такой категорией попадёт в свою строку
+    const items = (useCostItems(general).data?.items ?? [])
+        .filter((item) => item.group !== "debt")
+        .map((item) => item.name);
+    const salary = items.find((name) => /зарплат/i.test(name)) ?? "Зарплаты";
     const openFunds = (funds.data?.funds ?? []).filter(
         (fund) => !fund.archived || fund.id === fundId,
     );
@@ -179,7 +190,7 @@ export const useExpenseForm = ({
         if (!other) setPayeeName("");
         // Выплата человеку — чаще всего зарплата
         if (value !== null && !title.trim()) setTitle("Зарплата");
-        if (value !== null && !category.trim()) setCategory("Зарплаты");
+        if (value !== null && !category.trim()) setCategory(salary);
     };
 
     const submit = () => {
@@ -293,16 +304,22 @@ export const useExpenseForm = ({
                     />
                 </AdminField>
                 <AdminField label="Дата">
-                    <AdminInput
-                        type="date"
-                        max={todayMskIso()}
+                    <AdminDatePicker
                         value={spentAt}
-                        onChange={(event) => setSpentAt(event.target.value)}
+                        onChange={setSpentAt}
+                        max={todayMskIso()}
                         error={error(spentAt, "Укажите дату")}
                     />
                 </AdminField>
             </div>
-            <AdminField label="Категория, необязательно">
+            <AdminField
+                label={general ? "Статья" : "Категория, необязательно"}
+                hint={
+                    general
+                        ? "По статье расход попадает в свою строку отчёта. Пусто — возьмём статью фонда или «Прочее»"
+                        : undefined
+                }
+            >
                 <AdminInput
                     placeholder="Выберите или впишите свою"
                     maxLength={100}
@@ -311,23 +328,23 @@ export const useExpenseForm = ({
                 />
             </AdminField>
             <div className="-mt-2 flex flex-wrap gap-1.5">
-                {[...new Set([...COMMON_CATEGORIES, ...categories])].map(
-                    (item) => (
-                        <button
-                            key={item}
-                            type="button"
-                            onClick={() => setCategory(item)}
-                            className={cn(
-                                "h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition",
-                                category === item
-                                    ? "bg-ink text-on-ink"
-                                    : "bg-surface-2 text-muted hover:text-ink",
-                            )}
-                        >
-                            {item}
-                        </button>
-                    ),
-                )}
+                {[
+                    ...new Set([...items, ...COMMON_CATEGORIES, ...categories]),
+                ].map((item) => (
+                    <button
+                        key={item}
+                        type="button"
+                        onClick={() => setCategory(item)}
+                        className={cn(
+                            "h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition",
+                            category === item
+                                ? "bg-ink text-on-ink"
+                                : "bg-surface-2 text-muted hover:text-ink",
+                        )}
+                    >
+                        {item}
+                    </button>
+                ))}
             </div>
             <AdminField label="Комментарий, необязательно">
                 <AdminTextarea

@@ -166,7 +166,10 @@ export const AdminSelect = ({
                 aria-expanded={isOpen}
                 aria-controls={listId}
             >
-                {isSearchable && (
+                {isSearchable && !isOpen && selected?.icon && (
+                    <span className="shrink-0">{selected.icon}</span>
+                )}
+                {isSearchable && (isOpen || !selected?.icon) && (
                     <Search
                         size={16}
                         className={cn(

@@ -1,5 +1,8 @@
 "use client";
 
+import { LevyCheckbox } from "./levy-checkbox";
+import { channelOptions } from "./channel-options";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Trash2, UserPlus } from "lucide-react";
@@ -18,6 +21,7 @@ import {
 } from "@/entities/crm";
 import { useAdminChannels } from "@/page/admin-channels/api/use-admin-channels";
 import {
+    AdminDatePicker,
     AdminButton,
     AdminCheckbox,
     AdminField,
@@ -206,10 +210,7 @@ const PlacementFields = ({
                                     value: OTHER_CHANNEL,
                                     label: "Нет в каталоге, впишу сам",
                                 },
-                                ...channels.map((channel) => ({
-                                    value: Number(channel.id),
-                                    label: channel.name,
-                                })),
+                                ...channelOptions(channels),
                             ]}
                             onChange={pickChannel}
                             error={
@@ -247,12 +248,10 @@ const PlacementFields = ({
                         />
                     </AdminField>
                     <AdminField label="Дата выхода">
-                        <AdminInput
-                            type="date"
+                        <AdminDatePicker
+                            clearable
                             value={placement.publishAt}
-                            onChange={(event) =>
-                                onChange({ publishAt: event.target.value })
-                            }
+                            onChange={(value) => onChange({ publishAt: value })}
                         />
                     </AdminField>
                 </div>
@@ -604,9 +603,8 @@ export const DealForm = ({
                             ]}
                         />
                     </AdminField>
-                    <AdminCheckbox
+                    <LevyCheckbox
                         className="md:mt-7"
-                        label="С РК платим рекламный сбор"
                         checked={draft.levyApplies}
                         onChange={(levyApplies) => patch({ levyApplies })}
                     />
