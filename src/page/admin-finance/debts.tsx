@@ -620,7 +620,9 @@ export const FinanceDebts = () => {
                                 },
                                 {
                                     name: "Деньги на счёте и в фондах",
-                                    note: "По операциям в CRM",
+                                    note: data.openingDay
+                                        ? `С остатком на ${format.day(data.openingDay)}`
+                                        : "Без остатка на старте: задайте его в «Ставках»",
                                     value: data.cash,
                                 },
                             ].map((row) => (
