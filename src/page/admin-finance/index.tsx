@@ -144,12 +144,16 @@ export const AdminFinance = () => {
                         />
                     </div>
 
-                    {data.funds.length > 0 && (
+                    {(data.funds.length > 0 || data.openingDay) && (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <AdminMetricCard
                                 label="Свободно на счёте"
                                 value={format.rub(data.freeCash)}
-                                hint="Не разложено по фондам"
+                                hint={
+                                    data.openingDay
+                                        ? "Не разложено по фондам"
+                                        : "Считаем с нуля: не задан остаток на старте"
+                                }
                             />
                             {data.funds.map((fund) => (
                                 <AdminMetricCard

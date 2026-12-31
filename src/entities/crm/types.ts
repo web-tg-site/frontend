@@ -322,6 +322,7 @@ export interface DebtsResponse {
     assetsTotal: number;
     cash: number;
     netDebt: number;
+    openingDay: string | null;
     ebitdaMonths: number;
     ebitdaYear: number | null;
     debtToEbitda: number | null;
@@ -402,6 +403,8 @@ export interface FinanceOverview {
     pending: { fromClients: number; clientsCount: number; toChannels: number };
     expenses: FinanceExpense[];
     freeCash: number;
+    /** С какого дня задан остаток на старте */
+    openingDay: string | null;
     funds: {
         id: number;
         name: string;
@@ -421,8 +424,17 @@ export interface FinanceOverview {
     categories: string[];
 }
 
+/** Деньги на утро дня day. Карта и USDT закрыты для бухгалтеров */
+export interface OpeningBalance {
+    day: string;
+    ip: number;
+    card: number | null;
+    usdt: number | null;
+}
+
 export interface FinanceSettings {
     rates: FinanceRate[];
+    opening: OpeningBalance | null;
     log: { id: number; adminName: string; text: string; createdAt: string }[];
 }
 

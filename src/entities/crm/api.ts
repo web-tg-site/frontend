@@ -356,6 +356,12 @@ export const crmApi = {
     deleteFundMove: ({ id, moveId }: { id: number; moveId: number }) =>
         send("delete", `/finance/funds/${id}/moves/${moveId}`),
     deleteExpense: (id: number) => send("delete", `/finance/expenses/${id}`),
+    saveOpening: (data: {
+        day: string;
+        ip: number;
+        card: number;
+        usdt: number;
+    }) => send("put", "/finance/opening", data),
     saveRate: (
         data: Omit<
             FinanceRate,

@@ -28,6 +28,7 @@ import { todayMskIso } from "@/shared/lib/report-period";
 import { getErrorMessage } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { SettingsTabs } from "@/widgets/settings-tabs";
+import { OpeningBalanceCard } from "./opening-balance";
 
 const TAX_LABELS: Record<TaxMode, string> = {
     none: "Не считаем",
@@ -387,6 +388,11 @@ export const FinanceSettings = () => {
                             />
                         </dl>
                     </AdminSectionCard>
+
+                    <OpeningBalanceCard
+                        opening={data.opening}
+                        canEdit={profile?.type === "founder"}
+                    />
 
                     {rates.length > 0 && (
                         <AdminSectionCard title="История ставок">
