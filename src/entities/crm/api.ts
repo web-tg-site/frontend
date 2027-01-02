@@ -11,6 +11,9 @@ import {
 import { useToast } from "@/shared/lib/toast";
 import { $apiAdmin, getErrorMessage } from "@/shared/utils";
 import type {
+    ChannelOwner,
+    ChannelOwnerPayload,
+    PayoutsResponse,
     BonusRate,
     CostItemPayload,
     CostItemsResponse,
@@ -53,6 +56,26 @@ export const useUsdtRate = (enabled = true) =>
         staleTime: 5 * 60_000,
         refetchInterval: 5 * 60_000,
         retry: 1,
+    });
+
+export const useChannelOwners = (enabled = true) =>
+    useQuery({
+        queryKey: [CRM_KEY, "channel-owners"],
+        queryFn: () => get<ChannelOwner[]>("/channel-owners"),
+        enabled,
+        staleTime: 0,
+    });
+
+export const usePayouts = (period: ReportPeriodState) =>
+    useQuery({
+        queryKey: [CRM_KEY, "payouts", period],
+        queryFn: () =>
+            get<PayoutsResponse>(
+                "/finance/payouts",
+                toReportPeriodParams(period),
+            ),
+        placeholderData: keepPreviousData,
+        staleTime: 0,
     });
 
 export const useOverview = (period: ReportPeriodState) =>
@@ -304,12 +327,18 @@ export const crmApi = {
     setPayout: ({
         dealId,
         id,
-        paidAt,
+        ...data
     }: {
         dealId: number;
         id: number;
         paidAt: string | null;
-    }) => send("put", `/deals/${dealId}/placements/${id}/payout`, { paidAt }),
+        payeeOwnerId?: number;
+        payeeEntityId?: number;
+    }) => send("put", `/deals/${dealId}/placements/${id}/payout`, data),
+    saveChannelOwner: ({ id, ...data }: ChannelOwnerPayload) =>
+        id
+            ? send<ChannelOwner>("put", `/channel-owners/${id}`, data)
+            : send<ChannelOwner>("post", "/channel-owners", data),
 
     saveExpense: ({
         id,

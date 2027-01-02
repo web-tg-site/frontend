@@ -7,6 +7,7 @@ import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 const TABS = [
     { href: "/admin/finance", label: "Обзор" },
     { href: "/admin/finance/report", label: "Отчёт" },
+    { href: "/admin/finance/payouts", label: "Выплаты админам" },
     { href: "/admin/finance/items", label: "Статьи расходов" },
 ];
 const DEBTS = { href: "/admin/finance/debts", label: "Долги и активы" };

@@ -46,6 +46,8 @@ export interface Placement {
     ownChannel: boolean;
     /** Выплата админу отмечена */
     paidAt: string | null;
+    /** Кому ушла выплата; null — не указано */
+    payee: Payee | null;
     erid: string | null;
     commissionPercent: number | null;
     terms: string | null;
@@ -57,6 +59,70 @@ export interface Placement {
     posts: PlacementPost[];
     /** Сколько клиент уже заплатил за это размещение */
     received: number;
+}
+
+/** Получатель выплаты: админ и, если указано, его юрлицо */
+export interface Payee {
+    owner: { id: number; name: string };
+    entity: { id: number; name: string; taxId: string | null } | null;
+}
+
+export interface OwnerEntity {
+    id: number;
+    name: string;
+    taxId: string | null;
+    details: string | null;
+}
+
+/** Админ канала. На сайт эти данные не попадают */
+export interface ChannelOwner {
+    id: number;
+    name: string;
+    phone: string | null;
+    telegram: string | null;
+    email: string | null;
+    notes: string | null;
+    channels: { id: number; name: string }[];
+    /** Выплаты за всё время; null — финансы закрыты */
+    payouts:
+        | {
+              channelId: number | null;
+              entityId: number | null;
+              amount: number;
+          }[]
+        | null;
+    entities: OwnerEntity[];
+}
+
+export interface ChannelOwnerPayload {
+    id?: number;
+    name: string;
+    phone: string;
+    telegram: string;
+    email: string;
+    notes: string;
+    entities: { id?: number; name: string; taxId: string; details: string }[];
+}
+
+export interface PayoutsResponse {
+    period: ReportPeriodResponse;
+    scope: "all" | "ip";
+    total: number;
+    count: number;
+    groups: {
+        key: string;
+        owner: Payee["owner"] | null;
+        entity: Payee["entity"];
+        total: number;
+        items: {
+            placementId: number;
+            dealId: number;
+            dealName: string;
+            channelName: string;
+            day: string;
+            amount: number;
+        }[];
+    }[];
 }
 
 export interface PlacementPost {

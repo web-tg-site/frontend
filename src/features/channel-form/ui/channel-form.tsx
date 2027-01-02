@@ -23,6 +23,10 @@ import { createChannel } from "../api/create-channel"
 import { updateChannel } from "../api/update-channel"
 import { getChannel } from "../api/get-channel"
 import { CreateChannelForm } from "../types/create-channel-form"
+import { setChannelOwners } from "../api/set-channel-owners"
+import { OwnersSection } from "./owners-section"
+import { useChannelOwners } from "@/entities/crm"
+import { useToast } from "@/shared/lib/toast"
 
 export const ChannelForm = ({
     type='create',
@@ -34,6 +38,12 @@ export const ChannelForm = ({
     const { data: categoryData, isLoading: categoryLoading } = useAdminCategories();
     const categoryOptions = categoryData || []; 
     
+    const toast = useToast();
+    const { data: owners = [], isLoading: ownersLoading } = useChannelOwners();
+    // null — список админов не трогали, берём сохранённый
+    const [pickedOwners, setPickedOwners] = useState<number[] | null>(null);
+    const ownerIds = pickedOwners ?? owners.filter((owner) => owner.channels.some((channel) => channel.id === id)).map((owner) => owner.id);
+
     const [isLoading, setIsLoading] = useState(false);
     const [isFetching, setIsFetching] = useState(type === 'edit');
     const [initialImageUrl, setInitialImageUrl] = useState<string | null>(null);
@@ -196,11 +206,19 @@ export const ChannelForm = ({
                 }
             };
 
+            let channelId = Number(id);
             if (type === 'create') {
-                await createChannel(payload);
+                channelId = (await createChannel(payload)).data.id;
             } else {
-                if (id) await updateChannel(Number(id), payload);
+                if (id) await updateChannel(channelId, payload);
                 else throw new Error("ID канала не найден");
+            }
+            if (pickedOwners) {
+                // Канал уже сохранён: повторная отправка формы создала бы второй
+                await setChannelOwners(channelId, pickedOwners).catch(() =>
+                    toast.error("Канал сохранён, а админа привязать не удалось. Откройте канал и добавьте его ещё раз")
+                );
+                queryClient.invalidateQueries({ queryKey: ['crm'] });
             }
 
             queryClient.invalidateQueries({ queryKey: ['Admin Channel'] });
@@ -343,6 +361,8 @@ export const ChannelForm = ({
                             </div>
                         </div>
                     </AdminFormCard>
+
+                    <OwnersSection channelId={id ? Number(id) : undefined} owners={owners} isLoading={ownersLoading} value={ownerIds} onChange={setPickedOwners} />
 
                     <AdminFormCard title="Аудитория" description="Блок «Аудитория» на странице канала" icon={<Users size={19} />}>
                         <div className="grid grid-cols-1 divide-y divide-line">
