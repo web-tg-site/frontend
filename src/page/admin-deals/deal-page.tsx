@@ -32,6 +32,7 @@ import { cn, getErrorMessage, toRublesInput } from "@/shared/utils";
 import { useAdminProfile } from "@/widgets/admin-shell/api/use-admin-profile";
 import { DealDialog } from "./deal-dialog";
 import { DealNotFound } from "./deal-not-found";
+import { PayoutModal } from "./payout-modal";
 import { PlacementDialog } from "./placement-dialog";
 
 type Panel =
@@ -153,6 +154,7 @@ export const DealPage = ({ id }: { id: number }) => {
         success: "Запись удалена",
     });
     const setPayout = useCrmAction(crmApi.setPayout);
+    const [payoutFor, setPayoutFor] = useState<Placement | null>(null);
     const markPaid = useCrmAction(crmApi.markPlacementPaid, {
         success: "Отмечено: клиент заплатил",
     });
@@ -584,34 +586,55 @@ export const DealPage = ({ id }: { id: number }) => {
                                                 done={Boolean(item.paidAt)}
                                                 title={
                                                     item.paidAt
-                                                        ? `Админу выплачено ${format.day(item.paidAt)}`
+                                                        ? `Админу выплачено ${format.day(item.paidAt)}${item.payee ? `: ${item.payee.entity?.name ?? item.payee.owner.name}` : ", получатель не указан"}`
                                                         : `Админу к выплате ${format.rub(item.cost)}`
                                                 }
                                                 action={
-                                                    <AdminButton
-                                                        variant={
-                                                            item.paidAt
-                                                                ? "secondary"
-                                                                : "primary"
-                                                        }
-                                                        className="min-h-9 px-4 py-1.5 text-[13px]"
-                                                        disabled={
-                                                            setPayout.isPending
-                                                        }
-                                                        onClick={() =>
-                                                            setPayout.mutate({
-                                                                dealId: id,
-                                                                id: item.id,
-                                                                paidAt: item.paidAt
-                                                                    ? null
-                                                                    : todayMskIso(),
-                                                            })
-                                                        }
-                                                    >
-                                                        {item.paidAt
-                                                            ? "Снять"
-                                                            : "Выплачено"}
-                                                    </AdminButton>
+                                                    item.paidAt ? (
+                                                        <span className="flex flex-none gap-1">
+                                                            <AdminIconButton
+                                                                label="Изменить получателя или дату"
+                                                                onClick={() =>
+                                                                    setPayoutFor(
+                                                                        item,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Pencil
+                                                                    size={15}
+                                                                />
+                                                            </AdminIconButton>
+                                                            <AdminButton
+                                                                variant="secondary"
+                                                                className="min-h-9 px-4 py-1.5 text-[13px]"
+                                                                disabled={
+                                                                    setPayout.isPending
+                                                                }
+                                                                onClick={() =>
+                                                                    setPayout.mutate(
+                                                                        {
+                                                                            dealId: id,
+                                                                            id: item.id,
+                                                                            paidAt: null,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                Снять
+                                                            </AdminButton>
+                                                        </span>
+                                                    ) : (
+                                                        <AdminButton
+                                                            className="min-h-9 px-4 py-1.5 text-[13px]"
+                                                            onClick={() =>
+                                                                setPayoutFor(
+                                                                    item,
+                                                                )
+                                                            }
+                                                        >
+                                                            Выплачено
+                                                        </AdminButton>
+                                                    )
                                                 }
                                             />
                                         )}
@@ -803,6 +826,13 @@ export const DealPage = ({ id }: { id: number }) => {
                     placement={panel.placement ?? undefined}
                     number={panel.number}
                     onClose={close}
+                />
+            )}
+            {payoutFor && (
+                <PayoutModal
+                    dealId={id}
+                    placement={payoutFor}
+                    onClose={() => setPayoutFor(null)}
                 />
             )}
             {panel === "expense" && (

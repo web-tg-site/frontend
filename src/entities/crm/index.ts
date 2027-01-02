@@ -10,3 +10,4 @@ export * from "./operation-modal";
 export * from "./fund-icon";
 export * from "./usdt";
 export * from "./month-select";
+export * from "./owner-dialog";
